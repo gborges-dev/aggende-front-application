@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-    User,
-    Store,
-    Bell,
-    Lock,
-    CreditCard,
+    // User,
+    // Store,
+    // Bell,
+    // Lock,
+    // CreditCard,
     QrCode,
     ShieldCheck
 } from 'lucide-react';
@@ -55,7 +55,6 @@ export const SettingsPage = () => {
             </div>
 
             <div className="flex flex-col lg:flex-row gap-8">
-                {/* Navigation Tabs */}
                 <aside className="lg:w-64 space-y-1">
                     {tabs.map((tab) => (
                         <button
@@ -74,7 +73,6 @@ export const SettingsPage = () => {
                     ))}
                 </aside>
 
-                {/* Content Area */}
                 <div className="flex-1 max-w-4xl">
                     <Card padding="lg" className="min-h-[500px] relative overflow-hidden">
                         <div key={activeTab} className="animate-in fade-in duration-300">

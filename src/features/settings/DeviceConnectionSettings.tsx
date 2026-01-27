@@ -1,11 +1,10 @@
-import { QrCode, Smartphone, RefreshCw, CheckCircle2, EllipsisVertical } from 'lucide-react';
+import { QrCode, RefreshCw, CheckCircle2, EllipsisVertical } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { useState, useEffect } from 'react';
 
 export const DeviceConnectionSettings = () => {
     const [status, setStatus] = useState<'waiting' | 'scanning' | 'connected'>('waiting');
 
-    // Simulate connection flow
     useEffect(() => {
         if (status === 'scanning') {
             const timer = setTimeout(() => setStatus('connected'), 3000);
@@ -43,7 +42,6 @@ export const DeviceConnectionSettings = () => {
 
                 <div className="w-full md:w-72 flex flex-col items-center gap-4">
                     <div className="relative p-6 bg-white dark:bg-secondary-950 rounded-3xl shadow-xl shadow-primary-500/5 border border-secondary-100 dark:border-secondary-800 group overflow-hidden transition-colors">
-                        {/* Mock QR Code Image - Note: Using the one I generated earlier if I can find the path or I'll just use a placeholder styling */}
                         <div className="w-56 h-56 bg-secondary-50 dark:bg-secondary-900 rounded-2xl flex items-center justify-center border-2 border-dashed border-secondary-200 dark:border-secondary-800 relative group-hover:border-primary-400 transition-colors">
                             {status === 'connected' ? (
                                 <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in duration-500">
@@ -59,7 +57,6 @@ export const DeviceConnectionSettings = () => {
                                         alt="QR Code"
                                         className={status === 'scanning' ? 'opacity-20 blur-sm grayscale grayscale-100' : 'opacity-100 transition-all duration-300 group-hover:scale-105'}
                                         onError={(e) => {
-                                            // Fallback if image doesn't exist
                                             e.currentTarget.style.display = 'none';
                                             e.currentTarget.nextElementSibling?.classList.remove('hidden');
                                         }}
@@ -78,7 +75,6 @@ export const DeviceConnectionSettings = () => {
                             )}
                         </div>
 
-                        {/* Status badge */}
                         <div className="mt-4 flex items-center justify-center gap-2">
                             <div className={`w-2 h-2 rounded-full ${status === 'connected' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
                             <span className="text-[10px] font-black uppercase tracking-widest text-secondary-400 dark:text-secondary-500">
