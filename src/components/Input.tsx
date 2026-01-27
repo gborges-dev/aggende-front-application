@@ -1,0 +1,39 @@
+import { type InputHTMLAttributes, forwardRef } from 'react';
+import { cn } from '../utils/cn';
+
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+    label?: string;
+    error?: string;
+    helperText?: string;
+}
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(
+    ({ className, label, error, helperText, ...props }, ref) => {
+        return (
+            <div className="flex w-full flex-col gap-1.5">
+                {label && (
+                    <label className="text-sm font-medium text-secondary-700 dark:text-secondary-300">
+                        {label}
+                    </label>
+                )}
+                <input
+                    ref={ref}
+                    className={cn(
+                        'flex h-10 w-full rounded-lg border border-secondary-200 dark:border-secondary-800 bg-white dark:bg-secondary-950 px-3 py-2 text-sm ring-offset-white dark:ring-offset-secondary-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-secondary-400 dark:placeholder:text-secondary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:text-white transition-colors',
+                        error && 'border-red-500 focus-visible:ring-red-400',
+                        className
+                    )}
+                    {...props}
+                />
+                {error && (
+                    <p className="text-xs font-medium text-red-500">{error}</p>
+                )}
+                {!error && helperText && (
+                    <p className="text-xs text-secondary-500">{helperText}</p>
+                )}
+            </div>
+        );
+    }
+);
+
+Input.displayName = 'Input';
