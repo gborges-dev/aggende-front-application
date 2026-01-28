@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { ProviderService } from '../services/provider/providerService';
+import { professionalsService } from '../services/provider/professionals.service';
 import { type Provider, type CreateProviderDTO } from '../types/provider.types';
 
 export const useProvider = () => {
@@ -11,7 +11,7 @@ export const useProvider = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await ProviderService.getAll();
+            const data = await professionalsService.getAll();
             setProviders(data);
             return data;
         } catch (err: any) {
@@ -25,7 +25,7 @@ export const useProvider = () => {
     const createProvider = async (data: CreateProviderDTO) => {
         setIsLoading(true);
         try {
-            const newProvider = await ProviderService.create(data);
+            const newProvider = await professionalsService.create(data);
             setProviders(prev => [...prev, newProvider]);
             return newProvider;
         } catch (err: any) {

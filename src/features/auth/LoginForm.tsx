@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -14,6 +15,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const LoginForm = () => {
+    const navigate = useNavigate();
     const { login, isLoading, error } = useAuth();
 
     const {
@@ -27,6 +29,7 @@ export const LoginForm = () => {
     const onSubmit = async (data: LoginFormValues) => {
         try {
             await login(data);
+            navigate('/dashboard');
         } catch (err) {
         }
     };
@@ -41,6 +44,7 @@ export const LoginForm = () => {
             )}
 
             <Input
+                id="email"
                 label="E-mail"
                 type="email"
                 placeholder="vitor@aggende.com.br"
@@ -48,6 +52,7 @@ export const LoginForm = () => {
                 {...register('email')}
             />
             <Input
+                id="password"
                 label="Senha"
                 type="password"
                 placeholder="••••••••"

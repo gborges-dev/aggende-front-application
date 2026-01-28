@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { TaskService } from '../services/task/taskService';
+import { servicesService } from '../services/task/services.service';
 import { type Task, type CreateTaskDTO } from '../types/task.types';
 
 export const useTask = () => {
@@ -11,7 +11,7 @@ export const useTask = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await TaskService.getAll();
+            const data = await servicesService.getAll();
             setTasks(data);
             return data;
         } catch (err: any) {
@@ -25,7 +25,7 @@ export const useTask = () => {
     const createTask = async (data: CreateTaskDTO) => {
         setIsLoading(true);
         try {
-            const newTask = await TaskService.create(data);
+            const newTask = await servicesService.create(data);
             setTasks(prev => [...prev, newTask]);
             return newTask;
         } catch (err: any) {

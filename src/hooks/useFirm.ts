@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { FirmService } from '../services/firm/firmService';
+import { tenantsService } from '../services/firm/tenants.service';
 import { type Firm, type CreateFirmDTO } from '../types/firm.types';
 
 export const useFirm = () => {
@@ -11,7 +11,7 @@ export const useFirm = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await FirmService.getAll();
+            const data = await tenantsService.getAll();
             setFirms(data);
             return data;
         } catch (err: any) {
@@ -25,7 +25,7 @@ export const useFirm = () => {
     const createFirm = async (data: CreateFirmDTO) => {
         setIsLoading(true);
         try {
-            const newFirm = await FirmService.create(data);
+            const newFirm = await tenantsService.create(data);
             setFirms(prev => [...prev, newFirm]);
             return newFirm;
         } catch (err: any) {

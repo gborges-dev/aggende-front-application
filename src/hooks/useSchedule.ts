@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { ScheduleService } from '../services/schedule/scheduleService';
+import { appointmentsService } from '../services/schedule/appointments.service';
 import { type Event, type GetEventsParams, type CreateEventDTO } from '../types/schedule.types';
 
 export const useSchedule = () => {
@@ -11,7 +11,7 @@ export const useSchedule = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await ScheduleService.getEvents(params);
+            const data = await appointmentsService.getAll(params);
             setEvents(data);
             return data;
         } catch (err: any) {
@@ -26,7 +26,7 @@ export const useSchedule = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const newEvent = await ScheduleService.createEvent(data);
+            const newEvent = await appointmentsService.create(data);
             setEvents(prev => [...prev, newEvent]);
             return newEvent;
         } catch (err: any) {

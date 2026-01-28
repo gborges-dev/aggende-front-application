@@ -32,3 +32,21 @@ export interface GetEventsParams {
     endDate?: string;
     customerId?: string;
 }
+
+export interface WeeklySlot {
+    dayOfWeek: number; // 0-6
+    startTime: string; // HH:mm
+    endTime: string;   // HH:mm
+}
+
+export interface AvailabilityException {
+    date: string; // YYYY-MM-DD
+    available: boolean;
+    startTime?: string;
+    endTime?: string;
+}
+
+export interface AvailableSlotResponse {
+    date: string;
+    slots: string[]; // HH:mm[]
+}
