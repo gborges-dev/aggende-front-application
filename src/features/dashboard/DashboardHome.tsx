@@ -14,7 +14,7 @@ import { cn } from '../../utils/cn';
 import { useNavigate } from 'react-router-dom';
 import { useSchedule } from '../../hooks/useSchedule';
 import { useAuthStore } from '../auth/authStore';
-import { format } from 'date-fns';
+import { endOfDay, format, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export const DashboardHome = () => {
@@ -23,7 +23,12 @@ export const DashboardHome = () => {
     const { events, isLoading, error, fetchEvents } = useSchedule();
 
     useEffect(() => {
-        fetchEvents({ includeCancelled: false });
+        const today = new Date();
+        fetchEvents({
+            includeCancelled: false,
+            startDate: startOfDay(today).toISOString().split('T')[0],
+            endDate: endOfDay(today).toISOString().split('T')[0]
+        });
     }, [fetchEvents]);
 
     const todayEvents = events.filter(e => {

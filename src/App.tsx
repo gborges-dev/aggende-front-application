@@ -9,6 +9,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { AppLayout } from './layouts/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuthStore } from './features/auth/authStore';
+import { ForbiddenPage } from './pages/error/ForbiddenPage';
 
 function App() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -31,6 +32,7 @@ function App() {
             <Route path="/providers" element={<ProvidersPage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
           </Route>
         </Route>
 

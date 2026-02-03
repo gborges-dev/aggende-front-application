@@ -9,11 +9,9 @@ import { useState } from 'react';
 
 const providerSchema = z.object({
     name: z.string().min(3, 'O nome deve ter pelo menos 3 caracteres'),
-    specialties: z.array(z.string()).min(1, 'Adicione pelo menos uma especialidade'),
-    workingHours: z.object({
-        start: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),
-        end: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Formato inválido (HH:mm)'),
-    }),
+    email: z.string().email('E-mail inválido'),
+    phone: z.string().optional(),
+    password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
 });
 
 type ProviderFormValues = z.infer<typeof providerSchema>;
@@ -34,29 +32,25 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     } = useForm<ProviderFormValues>({
         resolver: zodResolver(providerSchema),
         defaultValues: {
-            specialties: [],
-            workingHours: { start: '09:00', end: '18:00' },
+            name: '',
+            email: '',
+            phone: '',
+            password: '',
         }
     });
-
-    const specialties = watch('specialties');
-
-    const addSpecialty = () => {
-        if (newSpecialty.trim() && !specialties.includes(newSpecialty.trim())) {
-            setValue('specialties', [...specialties, newSpecialty.trim()]);
-            setNewSpecialty('');
-        }
-    };
-
-    const removeSpecialty = (index: number) => {
-        setValue('specialties', specialties.filter((_, i) => i !== index));
-    };
 
     const onSubmit = async (data: ProviderFormValues) => {
         setError(null);
         setSuccess(false);
         try {
-            await createProvider(data);
+            await createProvider({
+                ...data,
+                user: {
+                    name: data.name,
+                    email: data.email,
+                    phone: data.phone
+                }
+            });
             setSuccess(true);
             reset();
             if (onSuccess) onSuccess();
@@ -82,7 +76,10 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             )}
 
             <div className="space-y-4">
-                <Input label="Nome do Profissional" placeholder="Ex: Rodrigo Siqueira" error={errors.name?.message} {...register('name')} />
+                <Input label="Nome do Profissional" placeholder="Ex: Rodrigo Siqueira" error={errors.user?.name?.message} {...register('user.name')} />
+                <Input label="E-mail" type="email" placeholder="exemplo@email.com" error={errors.user?.email?.message} {...register('user.email')} />
+                <Input label="Telefone (opcional)" placeholder="(11) 99999-9999" error={errors.user?.phone?.message} {...register('user.phone')} />
+                <Input label="Senha" placeholder="********" error={errors.password?.message} {...register('password')} />
 
                 <div>
                     <label className="text-sm font-medium text-secondary-700 block mb-1.5">Especialidades</label>
@@ -110,13 +107,6 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                     {errors.specialties && <p className="text-xs font-medium text-red-500 mt-1">{errors.specialties.message}</p>}
                 </div>
 
-                <div>
-                    <label className="text-sm font-medium text-secondary-700 block mb-1.5">Horário de Trabalho</label>
-                    <div className="grid grid-cols-2 gap-4">
-                        <Input label="Início" type="time" error={errors.workingHours?.start?.message} {...register('workingHours.start')} />
-                        <Input label="Término" type="time" error={errors.workingHours?.end?.message} {...register('workingHours.end')} />
-                    </div>
-                </div>
             </div>
 
             <Button type="submit" className="w-full" isLoading={isLoading}>

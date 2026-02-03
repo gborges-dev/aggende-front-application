@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Building2, Plus, AlertCircle, MapPin, Phone as PhoneIcon, Mail as MailIcon, User, Store } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Loader } from '../../components/Loader';
-import { Modal } from '../../components/Modal';
+import { Modal, type DialogBaseRef } from '../../components/Modal';
 import { FirmForm } from '../firm/FirmForm';
 import { useFirm } from '../../hooks/useFirm';
 import { cn } from '../../utils/cn';
 
 export const FirmSettings = () => {
     const { firms, isLoading, error, fetchFirms } = useFirm();
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const modalRef = useRef<DialogBaseRef>(null);
 
     useEffect(() => {
         fetchFirms();
@@ -28,7 +28,7 @@ export const FirmSettings = () => {
                     <Building2 size={24} className="text-primary-500" />
                     Estabelecimento
                 </h3>
-                <Button size="sm" variant="outline" className="gap-2" onClick={() => setIsModalOpen(true)}>
+                <Button size="sm" variant="outline" className="gap-2" onClick={() => modalRef.current?.open()}>
                     <Plus size={16} />
                     Cadastrar Novo
                 </Button>
@@ -89,19 +89,18 @@ export const FirmSettings = () => {
                             <h3 className="text-lg font-bold text-secondary-900 dark:text-white transition-colors">Nenhum estabelecimento cadastrado</h3>
                             <p className="text-secondary-500 dark:text-secondary-400 max-w-xs mx-auto text-sm font-medium transition-colors">Configure as informações da sua empresa para começar a gerenciar sua agenda.</p>
                         </div>
-                        <Button variant="primary" size="md" onClick={() => setIsModalOpen(true)}>Começar agora</Button>
+                        <Button variant="primary" size="md" onClick={() => modalRef.current?.open()}>Começar agora</Button>
                     </div>
                 )}
             </div>
 
             <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                ref={modalRef}
                 title="Cadastrar Estabelecimento"
                 size="lg"
             >
                 <FirmForm onSuccess={() => {
-                    setTimeout(() => setIsModalOpen(false), 2000);
+                    setTimeout(() => modalRef.current?.close(), 2000);
                     fetchFirms();
                 }} />
             </Modal>

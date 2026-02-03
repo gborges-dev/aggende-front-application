@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
     Plus,
-    Clock,
     MoreVertical,
-    Trash2,
-    Edit2,
     Star
 } from 'lucide-react';
 import { Button } from '../../components/Button';
@@ -25,8 +22,7 @@ export const ProvidersPage = () => {
     }, [fetchProviders]);
 
     const filteredProviders = providers.filter(provider =>
-        provider.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        provider.specialties.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()))
+        provider.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     return (
@@ -46,7 +42,7 @@ export const ProvidersPage = () => {
             <div className="flex flex-col md:flex-row gap-4 items-end md:items-center">
                 <div className="flex-1 w-full">
                     <Input
-                        placeholder="Buscar por nome ou especialidade..."
+                        placeholder="Buscar por nome..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="bg-white dark:bg-secondary-900 shadow-sm"
@@ -107,29 +103,24 @@ export const ProvidersPage = () => {
                                             <div className="flex items-center gap-1 text-amber-500 mt-0.5">
                                                 <Star size={14} fill="currentColor" />
                                                 <span className="text-xs font-bold text-secondary-500 dark:text-secondary-400">Novo Profissional</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap gap-1.5 mb-6">
-                                            {provider.specialties.map((spec, idx) => (
-                                                <span key={idx} className="px-2 py-0.5 rounded-lg bg-secondary-100 dark:bg-secondary-800 text-secondary-600 dark:text-secondary-400 text-[10px] font-bold uppercase tracking-wider transition-colors">
-                                                    {spec}
-                                                </span>
-                                            ))}
+                                            </div>''
                                         </div>
 
                                         <div className="flex items-center justify-between pt-4 border-t border-secondary-100 dark:border-secondary-800 transition-colors">
-                                            <div className="flex items-center gap-2 text-secondary-500 dark:text-secondary-400 font-medium">
-                                                <Clock size={16} />
-                                                <span className="text-xs">{provider.workingHours.start} - {provider.workingHours.end}</span>
+                                            <div className={`flex items-center gap-2 text-secondary-500 dark:text-secondary-400 font-medium ${provider.active ? 'bg-emerald-100 dark:bg-emerald-900' : 'bg-red-100 dark:bg-red-900'} px-2 py-1 rounded`}>
+                                                <span className={`text-[11px] font-bold uppercase tracking-widest ${provider.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
+                                                    {provider.active ? 'Ativo' : 'Inativo'}
+                                                </span>
                                             </div>
-                                            <div className="flex gap-2">
-                                                <Button variant="ghost" size="sm" className="p-1.5 h-auto text-secondary-400 hover:text-primary-600">
-                                                    <Edit2 size={16} />
-                                                </Button>
-                                                <Button variant="ghost" size="sm" className="p-1.5 h-auto text-secondary-400 hover:text-red-500">
-                                                    <Trash2 size={16} />
-                                                </Button>
+                                            <div className="flex items-center gap-2">
+                                                {provider.phone && (
+                                                    <span className="text-xs text-secondary-500 dark:text-secondary-400 font-medium">
+                                                        {provider.phone}
+                                                    </span>
+                                                )}
+                                                <span className="text-xs text-secondary-500 dark:text-secondary-400 font-medium">
+                                                    {provider.email}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>

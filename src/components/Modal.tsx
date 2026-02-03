@@ -1,19 +1,47 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../utils/cn';
 
+export type DialogBaseRef = {
+    open: () => void;
+    close: () => void;
+    toggle: () => void;
+    isOpen: () => boolean;
+};
+
 interface ModalProps {
-    isOpen: boolean;
-    onClose: () => void;
+    isOpen?: boolean;
+    onClose?: () => void;
+    onOpenChange?: (isOpen: boolean) => void;
     title: string;
     children: ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export const Modal = ({ isOpen, onClose, title, children, size = 'md' }: ModalProps) => {
+export const Modal = forwardRef<DialogBaseRef, ModalProps>(({ isOpen, onClose, onOpenChange, title, children, size = 'md' }, ref) => {
+    const [internalOpen, setInternalOpen] = useState(false);
+    const resolvedOpen = isOpen ?? internalOpen;
+
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (isOpen === undefined) {
+            setInternalOpen(nextOpen);
+        }
+        onOpenChange?.(nextOpen);
+        if (!nextOpen) {
+            onClose?.();
+        }
+    };
+
+    useImperativeHandle(ref, () => ({
+        open: () => handleOpenChange(true),
+        close: () => handleOpenChange(false),
+        toggle: () => handleOpenChange(!resolvedOpen),
+        isOpen: () => resolvedOpen,
+    }), [resolvedOpen, isOpen, onOpenChange, onClose]);
+
     useEffect(() => {
-        if (isOpen) {
+        if (resolvedOpen) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'unset';
@@ -21,9 +49,9 @@ export const Modal = ({ isOpen, onClose, title, children, size = 'md' }: ModalPr
         return () => {
             document.body.style.overflow = 'unset';
         };
-    }, [isOpen]);
+    }, [resolvedOpen]);
 
-    if (!isOpen) return null;
+    if (!resolvedOpen) return null;
 
     const sizes = {
         sm: 'max-w-md',
@@ -37,7 +65,7 @@ export const Modal = ({ isOpen, onClose, title, children, size = 'md' }: ModalPr
             {/* Overlay */}
             <div
                 className="absolute inset-0 bg-secondary-900/60 backdrop-blur-sm animate-in fade-in duration-200"
-                onClick={onClose}
+                onClick={() => handleOpenChange(false)}
             />
 
             {/* Content */}
@@ -50,7 +78,7 @@ export const Modal = ({ isOpen, onClose, title, children, size = 'md' }: ModalPr
                 <div className="flex items-center justify-between p-6 border-b border-secondary-100">
                     <h2 className="text-xl font-bold text-secondary-900">{title}</h2>
                     <button
-                        onClick={onClose}
+                        onClick={() => handleOpenChange(false)}
                         className="p-2 rounded-full hover:bg-secondary-100 text-secondary-400 hover:text-secondary-600 transition-colors"
                     >
                         <X size={20} />
@@ -64,4 +92,4 @@ export const Modal = ({ isOpen, onClose, title, children, size = 'md' }: ModalPr
         </div>,
         document.body
     );
-};
+});

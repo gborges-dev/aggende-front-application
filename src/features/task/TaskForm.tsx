@@ -4,20 +4,26 @@ import * as z from 'zod';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useTask } from '../../hooks/useTask';
+import type { Task } from '../../types/task.types';
 import { AlertCircle, CheckCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const taskSchema = z.object({
     name: z.string().min(3, 'O nome deve ter pelo menos 3 caracteres'),
     description: z.string().min(5, 'A descrição deve ter pelo menos 5 caracteres'),
-    duration: z.number().min(1, 'A duração deve ser de pelo menos 1 minuto'),
-    price: z.number().min(0.01, 'O preço deve ser maior que zero'),
+    durationMinutes: z.number().min(1, 'A duração deve ser de pelo menos 1 minuto'),
+    priceCents: z.number().min(1, 'O preço deve ser maior que zero'),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
 
-export const TaskForm = ({ onSuccess }: { onSuccess?: () => void }) => {
-    const { createTask, isLoading } = useTask();
+type TaskFormProps = {
+    onSuccess?: () => void;
+    task?: Task | null;
+};
+
+export const TaskForm = ({ onSuccess, task }: TaskFormProps) => {
+    const { createTask, updateTask, isLoading } = useTask();
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -30,16 +36,31 @@ export const TaskForm = ({ onSuccess }: { onSuccess?: () => void }) => {
         resolver: zodResolver(taskSchema),
     });
 
+    useEffect(() => {
+        if (task) {
+            reset({
+                name: task.name,
+                description: task.description,
+                durationMinutes: task.durationMinutes,
+                priceCents: task.priceCents,
+            });
+        }
+    }, [task, reset]);
+
     const onSubmit = async (data: TaskFormValues) => {
         setError(null);
         setSuccess(false);
         try {
-            await createTask(data);
+            if (task) {
+                await updateTask(task.id, data);
+            } else {
+                await createTask(data);
+            }
             setSuccess(true);
             reset();
             if (onSuccess) onSuccess();
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Erro ao criar serviço.');
+            setError(err.response?.data?.message || (task ? 'Erro ao atualizar serviço.' : 'Erro ao criar serviço.'));
         }
     };
 
@@ -48,7 +69,7 @@ export const TaskForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             {success && (
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center gap-2 text-emerald-600 text-sm font-medium">
                     <CheckCircle size={18} />
-                    Serviço criado com sucesso!
+                    {task ? 'Serviço atualizado com sucesso!' : 'Serviço criado com sucesso!'}
                 </div>
             )}
 
@@ -78,21 +99,21 @@ export const TaskForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                     label="Duração (minutos)"
                     type="number"
                     placeholder="30"
-                    error={errors.duration?.message}
-                    {...register('duration', { valueAsNumber: true })}
+                    error={errors.durationMinutes?.message}
+                    {...register('durationMinutes', { valueAsNumber: true })}
                 />
                 <Input
                     label="Preço (R$)"
                     type="number"
                     step="0.01"
                     placeholder="50.00"
-                    error={errors.price?.message}
-                    {...register('price', { valueAsNumber: true })}
+                    error={errors.priceCents?.message}
+                    {...register('priceCents', { valueAsNumber: true })}
                 />
             </div>
 
             <Button type="submit" className="w-full" isLoading={isLoading}>
-                Salvar Serviço
+                {task ? 'Atualizar Serviço' : 'Salvar Serviço'}
             </Button>
         </form>
     );

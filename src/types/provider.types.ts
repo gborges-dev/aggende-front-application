@@ -1,13 +1,29 @@
-export interface WorkingHours {
-    start: string; // HH:mm
-    end: string;   // HH:mm
+export interface ProviderUser {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    active: boolean;
 }
 
 export interface Provider {
     id: string;
     name: string;
-    specialties: string[];
-    workingHours: WorkingHours;
+    email: string;
+    phone?: string;
+    active: boolean;
+    password?: string;
 }
 
-export type CreateProviderDTO = Omit<Provider, 'id'>;
+export type CreateProviderUserDTO = {
+    name: string;
+    email: string;
+    phone?: string;
+};
+
+export type CreateProviderDTO = {
+    user: CreateProviderUserDTO;
+    email?: string;
+    specialties?: string[];
+    active: boolean;
+};

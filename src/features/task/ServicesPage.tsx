@@ -1,23 +1,26 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Plus,
     Clock,
     Tag,
-    Trash2,
-    Edit2
+    Trash2
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
-import { Modal } from '../../components/Modal';
+import { Modal, type DialogBaseRef } from '../../components/Modal';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { TaskForm } from './TaskForm';
 import { useTask } from '../../hooks/useTask';
 
 export const ServicesPage = () => {
-    const { tasks, isLoading, error, fetchTasks } = useTask();
+    const { tasks, isLoading, error, fetchTasks, deleteTask } = useTask();
     const [searchTerm, setSearchTerm] = useState('');
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedTask, setSelectedTask] = useState<typeof tasks[number] | null>(null);
+    const [taskToDelete, setTaskToDelete] = useState<typeof tasks[number] | null>(null);
+    const modalRef = useRef<DialogBaseRef>(null);
+    const confirmModalRef = useRef<DialogBaseRef>(null);
 
     useEffect(() => {
         fetchTasks();
@@ -36,7 +39,10 @@ export const ServicesPage = () => {
                     <p className="text-secondary-500 dark:text-secondary-400 font-medium">Gerencie o catálogo de serviços do seu estabelecimento.</p>
                 </div>
 
-                <Button size="sm" className="gap-2" onClick={() => setIsModalOpen(true)}>
+                <Button size="sm" className="gap-2" onClick={() => {
+                    setSelectedTask(null);
+                    modalRef.current?.open();
+                }}>
                     <Plus size={18} />
                     Novo Serviço
                 </Button>
@@ -79,16 +85,30 @@ export const ServicesPage = () => {
                     <>
                         {filteredTasks.length > 0 ? (
                             filteredTasks.map(task => (
-                                <Card key={task.id} padding="md" className="group border-secondary-200 dark:border-secondary-800 hover:border-primary-400 dark:hover:border-primary-500 bg-white dark:bg-secondary-900 transition-all">
+                                <Card
+                                    key={task.id}
+                                    padding="md"
+                                    className="group border-secondary-200 dark:border-secondary-800 hover:border-primary-400 dark:hover:border-primary-500 bg-white dark:bg-secondary-900 transition-all cursor-pointer"
+                                    onClick={() => {
+                                        setSelectedTask(task);
+                                        modalRef.current?.open();
+                                    }}
+                                >
                                     <div className="flex justify-between items-start mb-4">
                                         <div className="p-2.5 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 rounded-xl transition-colors">
                                             <Tag size={20} />
                                         </div>
                                         <div className="flex items-center gap-1">
-                                            <Button variant="ghost" size="sm" className="p-1.5 h-auto rounded-full text-secondary-400 hover:text-secondary-600">
-                                                <Edit2 size={16} />
-                                            </Button>
-                                            <Button variant="ghost" size="sm" className="p-1.5 h-auto rounded-full text-secondary-400 hover:text-red-500">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="p-1.5 h-auto rounded-full text-secondary-400 hover:text-red-500"
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    setTaskToDelete(task);
+                                                    confirmModalRef.current?.open();
+                                                }}
+                                            >
                                                 <Trash2 size={16} />
                                             </Button>
                                         </div>
@@ -106,10 +126,10 @@ export const ServicesPage = () => {
                                     <div className="flex items-center justify-between pt-4 border-t border-secondary-100 dark:border-secondary-800 transition-colors">
                                         <div className="flex items-center gap-2 text-secondary-600 dark:text-secondary-300 font-bold transition-colors">
                                             <Clock size={16} className="text-secondary-400 dark:text-secondary-500 shrink-0" />
-                                            <span className="text-sm">{task.duration} min</span>
+                                            <span className="text-sm">{task.durationMinutes} min</span>
                                         </div>
                                         <div className="text-primary-600 dark:text-primary-400 font-black transition-colors">
-                                            R$ {task.price.toFixed(2)}
+                                            R$ {(task.priceCents / 100).toFixed(2)}
                                         </div>
                                     </div>
                                 </Card>
@@ -124,15 +144,35 @@ export const ServicesPage = () => {
             </div>
 
             <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="Novo Serviço"
+                ref={modalRef}
+                onClose={() => setSelectedTask(null)}
+                title={selectedTask ? 'Editar Serviço' : 'Novo Serviço'}
             >
-                <TaskForm onSuccess={() => {
-                    setTimeout(() => setIsModalOpen(false), 1500);
-                    fetchTasks();
-                }} />
+                <TaskForm
+                    task={selectedTask}
+                    onSuccess={() => {
+                        modalRef.current?.close();
+                        setSelectedTask(null);
+                        fetchTasks();
+                    }}
+                />
             </Modal>
+            <ConfirmModal
+                ref={confirmModalRef}
+                title="Excluir serviço"
+                description={taskToDelete ? `Tem certeza que deseja excluir "${taskToDelete.name}"? Essa ação não pode ser desfeita.` : 'Tem certeza que deseja excluir este serviço?'}
+                confirmLabel="Excluir"
+                onCancel={() => {
+                    confirmModalRef.current?.close();
+                    setTaskToDelete(null);
+                }}
+                onConfirm={async () => {
+                    if (!taskToDelete) return;
+                    await deleteTask(taskToDelete.id);
+                    confirmModalRef.current?.close();
+                    setTaskToDelete(null);
+                }}
+            />
         </div>
     );
 };

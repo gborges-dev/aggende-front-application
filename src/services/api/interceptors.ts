@@ -16,11 +16,8 @@ const requestInterceptor = (config: InternalAxiosRequestConfig) => {
         config.headers.set('Authorization', `Bearer ${token}`);
     }
 
-    if (tenantId) {
-        config.headers.set('X-Tenant-ID', tenantId);
-    } else {
-        config.headers.set('X-Tenant-ID', '905f08e3-90fc-472d-be80-404d0b98fea5');
-    }
+    const finalTenantId = tenantId || '905f08e3-90fc-472d-be80-404d0b98fea5';
+    config.headers.set('X-Tenant-ID', finalTenantId);
 
     return config;
 };
@@ -32,26 +29,43 @@ const responseSuccessInterceptor = (response: any) => {
 
 const responseErrorInterceptor = async (error: AxiosError) => {
     if (error.response) {
-        const { status } = error.response;
+        const { status, data, headers } = error.response;
+        
+        console.error('API Error Response:', {
+            status,
+            url: error.config?.url,
+            method: error.config?.method,
+            headers: error.config?.headers,
+            responseData: data,
+            responseHeaders: headers
+        });
 
         if (status === 401) {
-            // Handle unauthorized - usually clear session and redirect
+            console.log('401 Unauthorized - Clearing auth data');
             localStorage.removeItem(STORAGE_KEYS.TOKEN);
             localStorage.removeItem(STORAGE_KEYS.TENANT_ID);
-            // Optionally dispatch a logout event or redirect to login
-            // For now, we rely on the UI to react to the failed request or empty storage
+            
             if (window.location.pathname !== '/login') {
                 window.location.href = '/login';
             }
         }
 
         if (status === 403) {
-            console.error('Access Forbidden');
+            if (window.location.pathname !== '/forbidden') {
+                window.location.href = '/forbidden';
+            }
         }
 
         if (status >= 500) {
-            console.error('Server Error');
+            console.error('Server Error (5xx) - Please contact support');
+            console.error('Error details:', data);
         }
+    } else if (error.request) {
+        // A requisição foi feita mas não houve resposta
+        console.error('No response received:', error.request);
+    } else {
+        // Algo aconteceu na configuração da requisição
+        console.error('Request setup error:', error.message);
     }
 
     return Promise.reject(error.response?.data || error.message);
