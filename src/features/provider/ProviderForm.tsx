@@ -12,10 +12,10 @@ const providerSchema = z.object({
     email: z.string().email('E-mail inválido'),
     phone: z.string().optional(),
     password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
+    specialties: z.array(z.string()).min(1, 'Adicione pelo menos uma especialidade'),
 });
 
 type ProviderFormValues = z.infer<typeof providerSchema>;
-
 export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     const { createProvider, isLoading } = useProvider();
     const [success, setSuccess] = useState(false);
@@ -36,20 +36,41 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             email: '',
             phone: '',
             password: '',
+            specialties: [],
         }
     });
+
+    const specialties = watch('specialties');
+
+    const addSpecialty = () => {
+        if (!newSpecialty.trim()) return;
+        if (specialties.includes(newSpecialty.trim())) {
+            setNewSpecialty('');
+            return;
+        }
+        setValue('specialties', [...specialties, newSpecialty.trim()], { shouldValidate: true });
+        setNewSpecialty('');
+    };
+
+    const removeSpecialty = (index: number) => {
+        const updated = specialties.filter((_, i) => i !== index);
+        setValue('specialties', updated, { shouldValidate: true });
+    };
 
     const onSubmit = async (data: ProviderFormValues) => {
         setError(null);
         setSuccess(false);
         try {
             await createProvider({
-                ...data,
                 user: {
                     name: data.name,
                     email: data.email,
-                    phone: data.phone
-                }
+                    phone: data.phone,
+                    password: data.password,
+                },
+                email: data.email,
+                specialties: data.specialties,
+                active: true
             });
             setSuccess(true);
             reset();
@@ -76,9 +97,9 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             )}
 
             <div className="space-y-4">
-                <Input label="Nome do Profissional" placeholder="Ex: Rodrigo Siqueira" error={errors.user?.name?.message} {...register('user.name')} />
-                <Input label="E-mail" type="email" placeholder="exemplo@email.com" error={errors.user?.email?.message} {...register('user.email')} />
-                <Input label="Telefone (opcional)" placeholder="(11) 99999-9999" error={errors.user?.phone?.message} {...register('user.phone')} />
+                <Input label="Nome do Profissional" placeholder="Ex: Rodrigo Siqueira" error={errors.name?.message} {...register('name')} />
+                <Input label="E-mail" type="email" placeholder="exemplo@email.com" error={errors.email?.message} {...register('email')} />
+                <Input label="Telefone (opcional)" placeholder="(11) 99999-9999" error={errors.phone?.message} {...register('phone')} />
                 <Input label="Senha" placeholder="********" error={errors.password?.message} {...register('password')} />
 
                 <div>

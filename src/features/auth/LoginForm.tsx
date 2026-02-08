@@ -47,7 +47,7 @@ export const LoginForm = () => {
                 id="email"
                 label="E-mail"
                 type="email"
-                placeholder="vitor@aggende.com.br"
+                placeholder="email@ficticio.com.br"
                 error={errors.email?.message}
                 {...register('email')}
             />
@@ -59,16 +59,6 @@ export const LoginForm = () => {
                 error={errors.password?.message}
                 {...register('password')}
             />
-
-            <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="w-4 h-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-400" />
-                    <span className="text-sm text-secondary-600">Lembrar de mim</span>
-                </label>
-                <a href="#" className="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                    Esqueci a senha
-                </a>
-            </div>
 
             <Button type="submit" className="w-full" isLoading={isLoading}>
                 Entrar

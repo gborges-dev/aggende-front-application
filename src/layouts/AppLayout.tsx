@@ -17,6 +17,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../features/auth/authStore';
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../utils/cn';
+import AggendeLogo from '../assets/logos/Logo-v1-Colorida-RGB.svg';
 
 interface AppLayoutProps {
     children: ReactNode;
@@ -52,12 +53,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full"
             )}>
                 <div className="h-full flex flex-col p-6">
-                    <div className="flex items-center gap-3 mb-10 px-2">
-                        <div className="bg-primary-500 p-1.5 rounded-lg">
-                            <Calendar className="text-white w-5 h-5" />
-                        </div>
-                        <span className="text-xl font-bold tracking-tight font-sans">Aggende</span>
-                    </div>
+                    <img src={AggendeLogo} alt="Aggende-Logo" className="w-86" />
 
                     <nav className="flex-1 space-y-1">
                         {navItems.map((item) => (
