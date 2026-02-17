@@ -21,7 +21,7 @@ export const useAuth = () => {
             const response = await authService.login(params);
             setAuth(response.user, response.token);
             localStorage.setItem('@aggende:token', response.token);
-            localStorage.setItem('@aggende:tenantId', '905f08e3-90fc-472d-be80-404d0b98fea5');
+            localStorage.setItem('@aggende:tenantId', 'bfe29b69-4325-482c-9827-8ae16b2dd9c1');
 
             return response;
         } catch (err: any) {

@@ -64,22 +64,22 @@ export const Modal = forwardRef<DialogBaseRef, ModalProps>(({ isOpen, onClose, o
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
             {/* Overlay */}
             <div
-                className="absolute inset-0 bg-secondary-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+                className="absolute inset-0 bg-secondary-900/60 dark:bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
                 onClick={() => handleOpenChange(false)}
             />
 
             {/* Content */}
             <div
                 className={cn(
-                    "relative w-full bg-white rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 flex flex-col max-h-[90vh]",
+                    "relative w-full bg-white dark:bg-secondary-900 rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 flex flex-col max-h-[90vh]",
                     sizes[size]
                 )}
             >
-                <div className="flex items-center justify-between p-6 border-b border-secondary-100">
-                    <h2 className="text-xl font-bold text-secondary-900">{title}</h2>
+                <div className="flex items-center justify-between p-6 border-b border-secondary-100 dark:border-secondary-800">
+                    <h2 className="text-xl font-bold text-secondary-900 dark:text-white">{title}</h2>
                     <button
                         onClick={() => handleOpenChange(false)}
-                        className="p-2 rounded-full hover:bg-secondary-100 text-secondary-400 hover:text-secondary-600 transition-colors"
+                        className="p-2 rounded-full hover:bg-secondary-100 dark:hover:bg-secondary-800 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 transition-colors"
                     >
                         <X size={20} />
                     </button>

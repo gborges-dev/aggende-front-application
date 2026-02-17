@@ -129,7 +129,7 @@ export const ServicesPage = () => {
                                             <span className="text-sm">{task.durationMinutes} min</span>
                                         </div>
                                         <div className="text-primary-600 dark:text-primary-400 font-black transition-colors">
-                                            R$ {(task.priceCents / 100).toFixed(2)}
+                                            R$ {task.price.toFixed(2)}
                                         </div>
                                     </div>
                                 </Card>

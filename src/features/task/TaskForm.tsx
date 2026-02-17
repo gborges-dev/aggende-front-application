@@ -12,7 +12,7 @@ const taskSchema = z.object({
     name: z.string().min(3, 'O nome deve ter pelo menos 3 caracteres'),
     description: z.string().min(5, 'A descrição deve ter pelo menos 5 caracteres'),
     durationMinutes: z.number().min(1, 'A duração deve ser de pelo menos 1 minuto'),
-    priceCents: z.number().min(1, 'O preço deve ser maior que zero'),
+    price: z.number().min(1, 'O preço deve ser maior que zero'),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
@@ -42,7 +42,7 @@ export const TaskForm = ({ onSuccess, task }: TaskFormProps) => {
                 name: task.name,
                 description: task.description,
                 durationMinutes: task.durationMinutes,
-                priceCents: task.priceCents,
+                price: task.price,
             });
         }
     }, [task, reset]);
@@ -107,8 +107,8 @@ export const TaskForm = ({ onSuccess, task }: TaskFormProps) => {
                     type="number"
                     step="0.01"
                     placeholder="50.00"
-                    error={errors.priceCents?.message}
-                    {...register('priceCents', { valueAsNumber: true })}
+                    error={errors.price?.message}
+                    {...register('price', { valueAsNumber: true })}
                 />
             </div>
 

@@ -15,9 +15,9 @@ interface ConfirmModalProps {
 }
 
 const toneStyles = {
-    danger: 'text-red-600 bg-red-50 border-red-200',
-    warning: 'text-amber-600 bg-amber-50 border-amber-200',
-    neutral: 'text-secondary-600 bg-secondary-50 border-secondary-200',
+    danger: 'text-red-600 bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800 dark:text-red-400',
+    warning: 'text-amber-600 bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800 dark:text-amber-400',
+    neutral: 'text-secondary-600 bg-secondary-50 border-secondary-200 dark:bg-secondary-800 dark:border-secondary-700 dark:text-secondary-300',
 };
 
 export const ConfirmModal = forwardRef<DialogBaseRef, ConfirmModalProps>(({
@@ -37,7 +37,7 @@ export const ConfirmModal = forwardRef<DialogBaseRef, ConfirmModalProps>(({
                     <AlertTriangle size={20} />
                 </div>
                 <div>
-                    <p className="text-sm text-secondary-600 font-medium">
+                    <p className="text-sm text-secondary-600 dark:text-secondary-400 font-medium">
                         {description}
                     </p>
                 </div>

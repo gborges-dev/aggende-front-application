@@ -3,7 +3,7 @@ export interface Task {
     name: string;
     description: string;
     durationMinutes: number; // in minutes
-    priceCents: number;
+    price: number;
 }
 
 export type CreateTaskDTO = Omit<Task, 'id'>;

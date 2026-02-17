@@ -16,7 +16,7 @@ const requestInterceptor = (config: InternalAxiosRequestConfig) => {
         config.headers.set('Authorization', `Bearer ${token}`);
     }
 
-    const finalTenantId = tenantId || '905f08e3-90fc-472d-be80-404d0b98fea5';
+    const finalTenantId = tenantId || 'bfe29b69-4325-482c-9827-8ae16b2dd9c1';
     config.headers.set('X-Tenant-ID', finalTenantId);
 
     return config;
@@ -30,7 +30,7 @@ const responseSuccessInterceptor = (response: any) => {
 const responseErrorInterceptor = async (error: AxiosError) => {
     if (error.response) {
         const { status, data, headers } = error.response;
-        
+
         console.error('API Error Response:', {
             status,
             url: error.config?.url,
@@ -44,17 +44,17 @@ const responseErrorInterceptor = async (error: AxiosError) => {
             console.log('401 Unauthorized - Clearing auth data');
             localStorage.removeItem(STORAGE_KEYS.TOKEN);
             localStorage.removeItem(STORAGE_KEYS.TENANT_ID);
-            
+
             if (window.location.pathname !== '/login') {
                 window.location.href = '/login';
             }
         }
 
-        if (status === 403) {
-            if (window.location.pathname !== '/forbidden') {
-                window.location.href = '/forbidden';
-            }
-        }
+        // if (status === 403) {
+        //     if (window.location.pathname !== '/forbidden') {
+        //         window.location.href = '/forbidden';
+        //     }
+        // }
 
         if (status >= 500) {
             console.error('Server Error (5xx) - Please contact support');
