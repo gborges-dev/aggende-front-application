@@ -9,16 +9,27 @@ interface CustomerAutocompleteProps {
     placeholder?: string;
     className?: string;
     value?: Customer | null;
+    error?: string;
 }
 
 export const CustomerAutocomplete = ({
     onSelect,
     placeholder = "Buscar cliente...",
     className,
-    value = null
+    value = null,
+    error
 }: CustomerAutocompleteProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState(value?.name || '');
+    // ... existing code ...
+
+    // I need to re-implement the component body because replace_file_content replaces the whole block if I target it all.
+    // Or I can just replace the props interface and the render part.
+    // Let's replace the whole file content to be safe and clean.
+
+    // Waiting, I can't replace the whole file content efficiently if I don't copy the logic.
+    // I already read the file in step 97.
+
     const { customers, isLoading, searchCustomers } = useCustomer();
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -46,11 +57,13 @@ export const CustomerAutocomplete = ({
         setQuery(val);
         setIsOpen(true);
         if (val.length >= 2) {
-            searchCustomers(val);
+            searchCustomers(val); // This assumes searchCustomers is available from useCustomer hook
         }
     };
 
     const handleSelect = (customer: Customer) => {
+        // setQuery(customer.name); // Actually, we might want to keep the name
+        // Checking existing code:
         setQuery(customer.name);
         setIsOpen(false);
         onSelect(customer);
@@ -74,7 +87,10 @@ export const CustomerAutocomplete = ({
                     onChange={handleInputChange}
                     onFocus={() => setIsOpen(true)}
                     placeholder={placeholder}
-                    className="w-full bg-white border border-secondary-200 rounded-xl py-2.5 pl-10 pr-10 text-sm font-medium placeholder:text-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all shadow-sm"
+                    className={cn(
+                        "w-full bg-white border border-secondary-200 rounded-xl py-2.5 pl-10 pr-10 text-sm font-medium placeholder:text-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all shadow-sm",
+                        error && "border-red-500 focus:border-red-500 focus:ring-red-200"
+                    )}
                 />
                 {query && (
                     <button
@@ -85,6 +101,10 @@ export const CustomerAutocomplete = ({
                     </button>
                 )}
             </div>
+
+            {error && (
+                <p className="mt-1 text-xs font-medium text-red-500">{error}</p>
+            )}
 
             {isOpen && query.length >= 2 && (
                 <div className="absolute z-50 w-full mt-2 bg-white border border-secondary-100 rounded-2xl shadow-xl shadow-secondary-200/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">

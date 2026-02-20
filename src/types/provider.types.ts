@@ -4,14 +4,13 @@ export interface ProviderUser {
     email: string;
     phone?: string;
     active: boolean;
+    type: UserRole;
 }
 
 export interface Provider {
     id: string;
-    name: string;
-    email: string;
-    phone?: string;
-    active: boolean;
+    user: ProviderUser;
+    specialties?: string[];
     password?: string;
 }
 
@@ -20,11 +19,30 @@ export type CreateProviderUserDTO = {
     email: string;
     phone?: string;
     password?: string;
+    type?: UserRole;
 };
 
 export type CreateProviderDTO = {
-    user: CreateProviderUserDTO;
-    email?: string;
-    specialties?: string[];
-    active: boolean;
+    name: string;
+    email: string;
+    phone?: string;
+    password?: string;
+    type?: UserRole;
+};
+
+export const UserType = {
+    SECRETARY: 'SECRETARY',
+    PROFESSIONAL: 'PROFESSIONAL',
+    CLIENT: 'CLIENT'
+} as const;
+
+export type UserRole = keyof typeof UserType;
+
+export type UpdateProviderDTO = {
+    name: string;
+    email: string;
+    password?: string;
+    phone?: string;
+    type?: UserRole;
+    active?: boolean;
 };

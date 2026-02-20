@@ -1,3 +1,5 @@
+export type AppointmentStatus = 'confirmado' | 'pendente' | 'cancelado' | 'realizado';
+
 export interface Event {
     id: string;
     customer: string;
@@ -5,7 +7,7 @@ export interface Event {
     providerId: string;
     time: string; // HH:mm
     date: string; // ISO Date
-    status: 'confirmado' | 'pendente' | 'cancelado';
+    status: AppointmentStatus;
 }
 
 export interface CreateEventDTO {

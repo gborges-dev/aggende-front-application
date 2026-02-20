@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import AggendeLogo from '../../src/assets/logos/Logo-v1-Colorida-RGB.svg';
 
 interface AuthLayoutProps {
@@ -8,6 +8,11 @@ interface AuthLayoutProps {
 }
 
 export const AuthLayout = ({ children, title, subtitle }: AuthLayoutProps) => {
+    useEffect(() => {
+        // Force light mode on auth screens
+        document.documentElement.classList.remove('dark');
+    }, []);
+
     return (
         <div className="min-h-screen grid lg:grid-cols-2">
             {/* Left side - content */}

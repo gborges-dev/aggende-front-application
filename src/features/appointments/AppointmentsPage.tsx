@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useRef } from 'react';
 import {
     format,
     startOfMonth,
@@ -39,7 +40,12 @@ import { Input } from '../../components/Input';
 import { CustomerAutocomplete } from '../../components/CustomerAutocomplete';
 import { cn } from '../../utils/cn';
 import { useSchedule } from '../../hooks/useSchedule';
+import { Modal, type DialogBaseRef } from '../../components/Modal';
+import { AppointmentForm } from './AppointmentForm';
+import { AppointmentDetails } from './AppointmentDetails';
 import type { Customer } from '../../types/customer.types';
+import type { Event } from '../../types/schedule.types';
+import { useAppointmentNotifications } from '../../hooks/useAppointmentNotifications';
 
 export const AppointmentsPage = () => {
     const location = useLocation();
@@ -55,8 +61,16 @@ export const AppointmentsPage = () => {
         endOfWeek(new Date(), { locale: ptBR }).toISOString().split('T')[0]
     );
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+    const [selectedAppointment, setSelectedAppointment] = useState<Event | null>(null);
+    const [newEventDate, setNewEventDate] = useState<{ date: string; time?: string } | undefined>(undefined);
 
-    const { events, isLoading, error, fetchEvents } = useSchedule();
+    const modalFormRef = useRef<DialogBaseRef>(null);
+    const modalDetailsRef = useRef<DialogBaseRef>(null);
+
+    const { events, isLoading, error, fetchEvents, createEvent, updateEvent, cancelEvent } = useSchedule();
+
+    // 🔔 Notificações de agendamentos próximos (≤ 10 min)
+    useAppointmentNotifications(events);
 
     useEffect(() => {
         if (location.state?.view) {
@@ -124,6 +138,22 @@ export const AppointmentsPage = () => {
         return events.filter(app => app.date === dateStr);
     };
 
+    const handleCreate = async (data: any) => {
+        await createEvent(data);
+        modalFormRef.current?.close();
+        fetchEvents();
+    };
+
+    const handleOpenForm = (date?: string, time?: string) => {
+        setNewEventDate(date ? { date, time } : undefined);
+        modalFormRef.current?.open();
+    };
+
+    const handleOpenDetails = (appointment: any) => {
+        setSelectedAppointment(appointment);
+        modalDetailsRef.current?.open();
+    };
+
     const monthStart = startOfMonth(currentDate);
     const calendarDays = eachDayOfInterval({
         start: startOfWeek(monthStart),
@@ -169,7 +199,7 @@ export const AppointmentsPage = () => {
                             <List size={20} />
                         </button>
                     </div>
-                    <Button size="sm" className="gap-2">
+                    <Button size="sm" className="gap-2" onClick={() => handleOpenForm()}>
                         <Plus size={18} />
                         Novo Agendamento
                     </Button>
@@ -296,8 +326,9 @@ export const AppointmentsPage = () => {
                                 return (
                                     <div
                                         key={idx}
+                                        onClick={() => handleOpenForm(day.toISOString().split('T')[0])}
                                         className={cn(
-                                            "min-h-[120px] border-b border-r border-secondary-100 p-2 transition-colors hover:bg-secondary-50/50",
+                                            "min-h-[120px] border-b border-r border-secondary-100 p-2 transition-colors hover:bg-secondary-50/50 cursor-pointer",
                                             !isCurrentMonth && "bg-secondary-50/30 text-secondary-300",
                                             idx % 7 === 6 && "border-r-0"
                                         )}
@@ -320,11 +351,14 @@ export const AppointmentsPage = () => {
                                             ) : appointments.map(app => (
                                                 <div
                                                     key={app.id}
+                                                    onClick={() => handleOpenDetails(app)}
                                                     className={cn(
-                                                        "text-[10px] p-1.5 rounded-md border shadow-sm truncate font-medium",
+                                                        "text-[10px] p-1.5 rounded-md border shadow-sm truncate font-medium cursor-pointer transition-transform hover:scale-105",
                                                         app.status === 'confirmado'
                                                             ? "bg-emerald-500 text-white border-emerald-600 font-bold"
-                                                            : "bg-amber-400 text-amber-950 border-amber-500 font-bold"
+                                                            : app.status === 'cancelado'
+                                                                ? "bg-red-200 text-red-900 border-red-300 line-through opacity-75"
+                                                                : "bg-amber-400 text-amber-950 border-amber-500 font-bold"
                                                     )}
                                                 >
                                                     <span className="opacity-80">{app.time}</span> {app.customer}
@@ -363,17 +397,24 @@ export const AppointmentsPage = () => {
                                         });
 
                                         return (
-                                            <div key={day.toString() + hour.toString()} className="border-b border-r border-secondary-100 dark:border-secondary-800 p-1 min-h-[60px] last:border-r-0 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors">
+                                            <div
+                                                key={day.toString() + hour.toString()}
+                                                onClick={() => handleOpenForm(day.toISOString().split('T')[0], format(hour, 'HH:mm'))}
+                                                className="border-b border-r border-secondary-100 dark:border-secondary-800 p-1 min-h-[60px] last:border-r-0 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors cursor-pointer"
+                                            >
                                                 {isLoading ? (
                                                     <Skeleton className="h-full w-full rounded-md" />
                                                 ) : appointments.map(app => (
                                                     <div
                                                         key={app.id}
+                                                        onClick={() => handleOpenDetails(app)}
                                                         className={cn(
-                                                            "text-[9px] p-1 rounded border shadow-sm truncate font-bold mb-1",
+                                                            "text-[9px] p-1 rounded border shadow-sm truncate font-bold mb-1 cursor-pointer transition-transform hover:scale-105",
                                                             app.status === 'confirmado'
                                                                 ? "bg-emerald-500 text-white border-emerald-600"
-                                                                : "bg-amber-400 text-amber-950 border-amber-500"
+                                                                : app.status === 'cancelado'
+                                                                    ? "bg-red-200 text-red-900 border-red-300 line-through opacity-75"
+                                                                    : "bg-amber-400 text-amber-950 border-amber-500"
                                                         )}
                                                     >
                                                         {app.time} - {app.customer}
@@ -394,7 +435,8 @@ export const AppointmentsPage = () => {
                                 });
 
                                 return (
-                                    <div key={hour.toString()} className="flex border-b border-secondary-100 dark:border-secondary-800 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors">
+                                    <div key={hour.toString()} className="flex border-b border-secondary-100 dark:border-secondary-800 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors"
+                                    >
                                         <div className="w-20 py-8 px-4 text-right text-xs font-bold text-secondary-400 dark:text-secondary-500 border-r border-secondary-100 dark:border-secondary-800 bg-secondary-50/10 dark:bg-black/10 shrink-0">
                                             {format(hour, 'HH:mm')}
                                         </div>
@@ -405,21 +447,26 @@ export const AppointmentsPage = () => {
                                                 appointments.map(app => (
                                                     <div
                                                         key={app.id}
+                                                        onClick={() => handleOpenDetails(app)}
                                                         className={cn(
-                                                            "p-3 rounded-xl border flex items-center justify-between",
+                                                            "p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.99]",
                                                             app.status === 'confirmado'
                                                                 ? "event-card-confirmed"
-                                                                : "event-card-pending"
+                                                                : app.status === 'cancelado'
+                                                                    ? "bg-red-50 border-red-200 opacity-60"
+                                                                    : "event-card-pending"
                                                         )}
                                                     >
                                                         <div>
-                                                            <p className="text-sm font-black">{app.customer}</p>
+                                                            <p className={cn("text-sm font-black", app.status === 'cancelado' && 'line-through')}>{app.customer}</p>
                                                             <p className="text-xs font-bold text-secondary-500 uppercase tracking-widest">{app.service}</p>
                                                         </div>
                                                         <div className="flex items-center gap-4">
                                                             <span className="text-sm font-black text-secondary-400">{app.time}</span>
                                                             <div className={cn(
-                                                                app.status === 'confirmado' ? "status-confirmed-badge" : "status-pending-badge"
+                                                                app.status === 'confirmado' ? "status-confirmed-badge" :
+                                                                    app.status === 'cancelado' ? "bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase" :
+                                                                        "status-pending-badge"
                                                             )}>
                                                                 {app.status}
                                                             </div>
@@ -427,8 +474,11 @@ export const AppointmentsPage = () => {
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="h-full border-2 border-dashed border-secondary-100 dark:border-secondary-800 rounded-xl flex items-center justify-center bg-secondary-50/50 dark:bg-secondary-900/20">
-                                                    <span className="text-xs font-bold text-secondary-300 dark:text-secondary-600 uppercase tracking-widest">Disponível</span>
+                                                <div
+                                                    onClick={() => handleOpenForm(currentDate.toISOString().split('T')[0], format(hour, 'HH:mm'))}
+                                                    className="h-full border-2 border-dashed border-secondary-100 dark:border-secondary-800 rounded-xl flex items-center justify-center bg-secondary-50/50 dark:bg-secondary-900/20 cursor-pointer hover:border-primary-300 hover:bg-primary-50/30 dark:hover:border-primary-700 dark:hover:bg-primary-900/10 transition-colors group"
+                                                >
+                                                    <span className="text-xs font-bold text-secondary-300 dark:text-secondary-600 group-hover:text-primary-400 uppercase tracking-widest transition-colors">+ Agendar</span>
                                                 </div>
                                             )}
                                         </div>
@@ -457,14 +507,21 @@ export const AppointmentsPage = () => {
                             ))
                         ) : events.length > 0 ? (
                             events.map(app => (
-                                <div key={app.id} className="p-4 px-6 flex items-center justify-between hover:bg-secondary-50 dark:hover:bg-secondary-800/50 transition-colors">
+                                <div
+                                    key={app.id}
+                                    onClick={() => handleOpenDetails(app)}
+                                    className="p-4 px-6 flex items-center justify-between hover:bg-secondary-50 dark:hover:bg-secondary-800/50 transition-colors cursor-pointer"
+                                >
                                     <div className="flex items-center gap-4">
-                                        <div className="flex flex-col items-center justify-center min-w-[60px] p-2 bg-secondary-100 dark:bg-secondary-800 rounded-lg text-secondary-600 dark:text-secondary-400">
+                                        <div className={cn(
+                                            "flex flex-col items-center justify-center min-w-[60px] p-2 rounded-lg",
+                                            app.status === 'cancelado' ? "bg-red-50 text-red-400" : "bg-secondary-100 dark:bg-secondary-800 text-secondary-600 dark:text-secondary-400"
+                                        )}>
                                             <span className="text-xs font-bold uppercase">{format(new Date(app.date), 'MMM', { locale: ptBR })}</span>
                                             <span className="text-xl font-black leading-tight">{format(new Date(app.date), 'dd')}</span>
                                         </div>
                                         <div>
-                                            <h4 className="font-bold text-secondary-900 dark:text-white">{app.customer}</h4>
+                                            <h4 className={cn("font-bold text-secondary-900 dark:text-white", app.status === 'cancelado' && "line-through opacity-70")}>{app.customer}</h4>
                                             <div className="flex items-center gap-3 text-sm text-secondary-500 dark:text-secondary-400 font-medium">
                                                 <span className="flex items-center gap-1"><Clock size={14} /> {app.time}</span>
                                                 <span className="flex items-center gap-1 uppercase text-xs font-bold tracking-wider">{app.service}</span>
@@ -474,7 +531,9 @@ export const AppointmentsPage = () => {
 
                                     <div className="flex items-center gap-4">
                                         <div className={cn(
-                                            app.status === 'confirmado' ? "status-confirmed-badge" : "status-pending-badge"
+                                            app.status === 'confirmado' ? "status-confirmed-badge" :
+                                                app.status === 'cancelado' ? "bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase" :
+                                                    "status-pending-badge"
                                         )}>
                                             {app.status}
                                         </div>
@@ -492,6 +551,44 @@ export const AppointmentsPage = () => {
                     </div>
                 )}
             </Card>
+
+            <Modal
+                ref={modalFormRef}
+                title="Novo Agendamento"
+            >
+                <AppointmentForm
+                    key={newEventDate?.date ?? 'new'}
+                    initialDate={newEventDate?.date}
+                    initialTime={newEventDate?.time}
+                    onSuccess={() => { }}
+                    onCancel={() => modalFormRef.current?.close()}
+                    onSubmit={handleCreate}
+                />
+            </Modal>
+
+            <Modal
+                ref={modalDetailsRef}
+                title="Detalhes do Agendamento"
+            >
+                {selectedAppointment && (
+                    <AppointmentDetails
+                        appointment={selectedAppointment}
+                        onClose={() => modalDetailsRef.current?.close()}
+                        onStatusChange={async (id, status) => {
+                            await updateEvent(id, { status });
+                            fetchEvents();
+                        }}
+                        onReschedule={async (id, date, time) => {
+                            await updateEvent(id, { date, time });
+                            fetchEvents();
+                        }}
+                        onCancel={async (id) => {
+                            await cancelEvent(id);
+                            fetchEvents();
+                        }}
+                    />
+                )}
+            </Modal>
         </div>
     );
 };

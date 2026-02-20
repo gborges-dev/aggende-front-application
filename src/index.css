@@ -92,3 +92,67 @@
     @apply bg-white dark:bg-secondary-900 border-l-4 border-l-amber-500 border-y border-r border-secondary-200 dark:border-secondary-800 shadow-sm transition-all duration-200 hover:shadow-md hover:border-l-8;
   }
 }
+
+/* QR Code scanner line animation */
+@keyframes scanner {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(192px);
+    opacity: 0;
+  }
+
+  51% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-scanner {
+  animation: scanner 2.5s ease-in-out infinite;
+}
+
+/* Bell wiggle animation */
+@keyframes wiggle {
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  15% {
+    transform: rotate(-15deg);
+  }
+
+  30% {
+    transform: rotate(12deg);
+  }
+
+  45% {
+    transform: rotate(-8deg);
+  }
+
+  60% {
+    transform: rotate(6deg);
+  }
+
+  75% {
+    transform: rotate(-3deg);
+  }
+}

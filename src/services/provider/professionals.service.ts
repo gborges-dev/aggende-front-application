@@ -1,8 +1,5 @@
 import { httpClient } from '../api/httpClient';
-import type { Provider, CreateProviderDTO } from '../../types/provider.types';
-
-// Assuming UpdateProviderDTO works similarly or using Partial<CreateProviderDTO>
-type UpdateProviderDTO = Partial<CreateProviderDTO>;
+import type { Provider, CreateProviderDTO, UpdateProviderDTO } from '../../types/provider.types';
 
 export const professionalsService = {
     async getAll(): Promise<Provider[]> {
@@ -16,17 +13,16 @@ export const professionalsService = {
     },
 
     async create(data: CreateProviderDTO): Promise<Provider> {
-        const response = await httpClient.post<Provider>('/professionals', data);
+        const response = await httpClient.post<Provider>('/users', data);
         return response as unknown as Provider;
     },
 
-    // Additional methods based on generic User/REST patterns if needed
     async update(id: string, data: UpdateProviderDTO): Promise<Provider> {
-        const response = await httpClient.put<Provider>(`/professionals/${id}`, data);
+        const response = await httpClient.put<Provider>(`/users/${id}`, data);
         return response as unknown as Provider;
     },
 
     async delete(id: string): Promise<void> {
-        await httpClient.delete(`/professionals/${id}`);
+        await httpClient.delete(`/users/${id}`);
     }
 };

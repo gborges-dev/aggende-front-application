@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { professionalsService } from '../services/provider/professionals.service';
-import { type Provider, type CreateProviderDTO } from '../types/provider.types';
+import { type Provider, type CreateProviderDTO, type UpdateProviderDTO } from '../types/provider.types';
 
 export const useProvider = () => {
     const [isLoading, setIsLoading] = useState(false);
@@ -29,7 +29,21 @@ export const useProvider = () => {
             setProviders(prev => [...prev, newProvider]);
             return newProvider;
         } catch (err: any) {
-            setError('Erro ao criar prestador.');
+            setError(err.response?.data?.message || 'Erro ao criar prestador.');
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const updateProvider = async (id: string, data: UpdateProviderDTO) => {
+        setIsLoading(true);
+        try {
+            const updatedProvider = await professionalsService.update(id, data);
+            setProviders(prev => prev.map(p => p.id === id ? updatedProvider : p));
+            return updatedProvider;
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Erro ao atualizar prestador.');
             throw err;
         } finally {
             setIsLoading(false);
@@ -42,5 +56,6 @@ export const useProvider = () => {
         error,
         fetchProviders,
         createProvider,
+        updateProvider,
     };
 };

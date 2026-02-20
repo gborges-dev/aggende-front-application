@@ -37,11 +37,55 @@ export const useSchedule = () => {
         }
     };
 
+    const updateEvent = async (id: string, data: Partial<CreateEventDTO> & { status?: Event['status'] }) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            let updatedEvent: Event | null = null;
+
+            if (data.status) {
+                updatedEvent = await appointmentsService.updateStatus(id, data.status);
+            } else if (data.date && data.time) {
+                updatedEvent = await appointmentsService.reschedule(id, data.date, data.time);
+            }
+
+            if (updatedEvent) {
+                setEvents(prev => prev.map(e => e.id === id ? updatedEvent! : e));
+                return updatedEvent;
+            }
+
+            throw new Error("Update not supported for these fields yet");
+        } catch (err: any) {
+            console.error(err);
+            setError('Erro ao atualizar agendamento.');
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const cancelEvent = async (id: string, reason?: string) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            const canceledEvent = await appointmentsService.cancel(id, reason);
+            setEvents(prev => prev.map(e => e.id === id ? canceledEvent : e));
+            return canceledEvent;
+        } catch (err: any) {
+            setError('Erro ao cancelar agendamento.');
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return {
         events,
         isLoading,
         error,
         fetchEvents,
         createEvent,
+        updateEvent,
+        cancelEvent
     };
 };

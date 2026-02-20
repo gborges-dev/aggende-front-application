@@ -3,80 +3,101 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { Select } from '../../components/Select';
 import { useProvider } from '../../hooks/useProvider';
-import { AlertCircle, CheckCircle, Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { AlertCircle, CheckCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { UserType, type Provider } from '../../types/provider.types';
 
 const providerSchema = z.object({
     name: z.string().min(3, 'O nome deve ter pelo menos 3 caracteres'),
     email: z.string().email('E-mail inválido'),
     phone: z.string().optional(),
     password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
-    specialties: z.array(z.string()).min(1, 'Adicione pelo menos uma especialidade'),
+    type: z.nativeEnum(UserType, { message: 'Selecione um tipo de usuário' }),
 });
 
-type ProviderFormValues = z.infer<typeof providerSchema>;
-export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
-    const { createProvider, isLoading } = useProvider();
+const updateProviderSchema = providerSchema.extend({
+    password: z.string().optional(),
+    type: z.nativeEnum(UserType).optional(),
+});
+
+const userTypeOptions = [
+    { label: 'Profissional', value: UserType.PROFESSIONAL },
+    { label: 'Secretária', value: UserType.SECRETARY },
+    { label: 'Cliente', value: UserType.CLIENT },
+];
+
+type ProviderFormValues = z.infer<typeof updateProviderSchema>;
+
+export const ProviderForm = ({ onSuccess, provider }: { onSuccess?: () => void; provider?: Provider }) => {
+    const { createProvider, updateProvider, isLoading } = useProvider();
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [newSpecialty, setNewSpecialty] = useState('');
 
     const {
         register,
         handleSubmit,
         reset,
-        watch,
-        setValue,
         formState: { errors },
     } = useForm<ProviderFormValues>({
-        resolver: zodResolver(providerSchema),
+        resolver: zodResolver(provider ? updateProviderSchema : providerSchema),
         defaultValues: {
             name: '',
             email: '',
             phone: '',
             password: '',
-            specialties: [],
+            type: UserType.PROFESSIONAL,
         }
     });
 
-    const specialties = watch('specialties');
-
-    const addSpecialty = () => {
-        if (!newSpecialty.trim()) return;
-        if (specialties.includes(newSpecialty.trim())) {
-            setNewSpecialty('');
-            return;
+    useEffect(() => {
+        if (provider) {
+            reset({
+                name: provider.user.name,
+                email: provider.user.email,
+                phone: provider.user.phone || '',
+                password: '',
+                type: provider.user.type,
+            });
+        } else {
+            reset({
+                name: '',
+                email: '',
+                phone: '',
+                password: '',
+                type: UserType.PROFESSIONAL,
+            });
         }
-        setValue('specialties', [...specialties, newSpecialty.trim()], { shouldValidate: true });
-        setNewSpecialty('');
-    };
-
-    const removeSpecialty = (index: number) => {
-        const updated = specialties.filter((_, i) => i !== index);
-        setValue('specialties', updated, { shouldValidate: true });
-    };
+    }, [provider, reset]);
 
     const onSubmit = async (data: ProviderFormValues) => {
         setError(null);
         setSuccess(false);
         try {
-            await createProvider({
-                user: {
+            if (provider) {
+                await updateProvider(provider.user.id, {
+                    name: data.name,
+                    email: data.email,
+                    phone: data.phone,
+                    type: data.type,
+                    active: provider.user.active,
+                    password: data.password,
+                });
+            } else {
+                await createProvider({
                     name: data.name,
                     email: data.email,
                     phone: data.phone,
                     password: data.password,
-                },
-                email: data.email,
-                specialties: data.specialties,
-                active: true
-            });
+                    type: data.type,
+                });
+            }
             setSuccess(true);
-            reset();
+            if (!provider) reset();
             if (onSuccess) onSuccess();
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Erro ao cadastrar prestador.');
+            setError(err.response?.data?.message || `Erro ao ${provider ? 'atualizar' : 'cadastrar'} prestador.`);
         }
     };
 
@@ -85,7 +106,7 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             {success && (
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center gap-2 text-emerald-600 text-sm font-medium">
                     <CheckCircle size={18} />
-                    Prestador cadastrado com sucesso!
+                    Prestador {provider ? 'atualizado' : 'cadastrado'} com sucesso!
                 </div>
             )}
 
@@ -100,38 +121,21 @@ export const ProviderForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                 <Input label="Nome do Profissional" placeholder="Ex: Rodrigo Siqueira" error={errors.name?.message} {...register('name')} />
                 <Input label="E-mail" type="email" placeholder="exemplo@email.com" error={errors.email?.message} {...register('email')} />
                 <Input label="Telefone (opcional)" placeholder="(11) 99999-9999" error={errors.phone?.message} {...register('phone')} />
-                <Input label="Senha" placeholder="********" error={errors.password?.message} {...register('password')} />
 
-                <div>
-                    <label className="text-sm font-medium text-secondary-700 block mb-1.5">Especialidades</label>
-                    <div className="flex gap-2 mb-3">
-                        <Input
-                            placeholder="Ex: Barbeiro"
-                            value={newSpecialty}
-                            onChange={(e) => setNewSpecialty(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSpecialty(); } }}
-                        />
-                        <Button type="button" variant="outline" onClick={addSpecialty}>
-                            <Plus size={18} />
-                        </Button>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {specialties.map((spec, idx) => (
-                            <span key={idx} className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-100 text-primary-700 text-xs font-bold ring-1 ring-primary-200">
-                                {spec}
-                                <button type="button" onClick={() => removeSpecialty(idx)} className="hover:text-primary-900">
-                                    <X size={14} />
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                    {errors.specialties && <p className="text-xs font-medium text-red-500 mt-1">{errors.specialties.message}</p>}
-                </div>
+                <Select
+                    label="Tipo de Usuário"
+                    options={userTypeOptions}
+                    error={errors.type?.message}
+                    {...register('type')}
+                />
 
+                {!provider && (
+                    <Input label="Senha" type="password" placeholder="********" error={errors.password?.message} {...register('password')} />
+                )}
             </div>
 
             <Button type="submit" className="w-full" isLoading={isLoading}>
-                Cadastrar Prestador
+                {provider ? 'Salvar Alterações' : 'Cadastrar Prestador'}
             </Button>
         </form>
     );

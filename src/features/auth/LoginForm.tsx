@@ -29,7 +29,7 @@ export const LoginForm = () => {
     const onSubmit = async (data: LoginFormValues) => {
         try {
             await login(data);
-            navigate('/dashboard');
+            navigate('/appointments');
         } catch (err) {
         }
     };

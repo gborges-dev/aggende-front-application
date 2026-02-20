@@ -1,4 +1,4 @@
-import { Calendar, LayoutDashboard, Users, User, Settings, LogOut, Tag, X } from 'lucide-react';
+import { Calendar, Users, User, Settings, LogOut, Tag, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '../utils/cn';
 import AggendeLogo from '../assets/logos/Logo-v1-Colorida-RGB.svg';
@@ -11,7 +11,7 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onClose, onLogout }: SidebarProps) => {
     const navItems = [
-        { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
+        // { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
         { icon: Calendar, label: 'Agendamentos', href: '/appointments' },
         { icon: Tag, label: 'Serviços', href: '/services' },
         { icon: User, label: 'Equipe', href: '/providers' },
