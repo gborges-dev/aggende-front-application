@@ -4,7 +4,6 @@ import { useNotifications } from '../context/NotificationContext';
 import type { Event } from '../types/schedule.types';
 
 const ALERT_WINDOW_MINUTES = 10; // alertar quando faltar ≤ 10 min
-const CHECK_INTERVAL_MS = 30_000; // verificar a cada 30 segundos
 
 /**
  * Watches today's appointments and, for any that are within
@@ -21,11 +20,21 @@ export const useAppointmentNotifications = (events: Event[]) => {
 
     const checkUpcoming = () => {
         const now = new Date();
-        const todayStr = now.toISOString().split('T')[0];
+        // Use local date (YYYY-MM-DD) instead of ISO UTC date
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${year}-${month}-${day}`;
+
         const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
         for (const event of events) {
-            if (event.date !== todayStr) continue;
+            if (!event?.date || !event?.time) continue;
+
+            // Normalize event date part
+            const eventDatePart = event.date.includes('T') ? event.date.split('T')[0] : event.date;
+
+            if (eventDatePart !== todayStr) continue;
             if (event.status === 'cancelado') continue;
             if (notifiedIds.current.has(event.id)) continue;
 
@@ -33,6 +42,7 @@ export const useAppointmentNotifications = (events: Event[]) => {
             const eventMinutes = h * 60 + m;
             const diff = eventMinutes - nowMinutes; // positive = future
 
+            // Adjust window: also notify if it just started (0) and up to ALERT_WINDOW_MINUTES
             if (diff >= 0 && diff <= ALERT_WINDOW_MINUTES) {
                 notifiedIds.current.add(event.id);
 
@@ -41,8 +51,8 @@ export const useAppointmentNotifications = (events: Event[]) => {
                         : diff === 1 ? 'em 1 minuto'
                             : `em ${diff} minutos`;
 
-                const title = `Agendamento às ${event.time}`;
-                const message = `${event.customer} · ${event.service} · ${diffLabel}`;
+                const title = `Agendamento Próximo`;
+                const message = `${event.time} - ${event.customer} (${event.service}) ${diffLabel}`;
 
                 // Persistent bell notification
                 addNotification({ type: 'warning', title, message });
@@ -55,7 +65,8 @@ export const useAppointmentNotifications = (events: Event[]) => {
 
     useEffect(() => {
         checkUpcoming();
-        const interval = setInterval(checkUpcoming, CHECK_INTERVAL_MS);
+        // Slightly more frequent check for better accuracy
+        const interval = setInterval(checkUpcoming, 15_000);
         return () => clearInterval(interval);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [events]);

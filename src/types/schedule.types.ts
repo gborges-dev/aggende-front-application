@@ -11,11 +11,10 @@ export interface Event {
 }
 
 export interface CreateEventDTO {
-    customer: string;
+    clientId: string;
     serviceId: string;
-    providerId: string;
-    time: string;
-    date: string;
+    professionalId: string;
+    scheduledAt: string; // ISO Datetime string
 }
 
 export interface UpdateEventDTO extends Partial<CreateEventDTO> {

@@ -7,13 +7,35 @@ export const useSchedule = () => {
     const [events, setEvents] = useState<Event[]>([]);
     const [error, setError] = useState<string | null>(null);
 
+    const mapAppointment = (item: any): Event => {
+        const scheduledAt = item.scheduledAt || item.date;
+        let datePart = item.date || '';
+        let timePart = item.time || '';
+
+        if (scheduledAt && scheduledAt.includes('T')) {
+            datePart = scheduledAt.split('T')[0];
+            const timeMatch = scheduledAt.split('T')[1].match(/\d{2}:\d{2}/);
+            timePart = timeMatch ? timeMatch[0] : '';
+        }
+
+        return {
+            ...item,
+            customer: item.customer || item.client?.name || 'Cliente',
+            service: item.service?.name || item.service?.title || item.service || 'Serviço',
+            providerId: item.providerId || item.professionalId || '',
+            date: datePart,
+            time: timePart,
+        };
+    };
+
     const fetchEvents = useCallback(async (params?: GetEventsParams) => {
         setIsLoading(true);
         setError(null);
         try {
             const data = await appointmentsService.getAll(params);
-            setEvents(data);
-            return data;
+            const mappedData = Array.isArray(data) ? data.map(mapAppointment) : [];
+            setEvents(mappedData);
+            return mappedData;
         } catch (err: any) {
             setError('Erro ao carregar agendamentos.');
             throw err;
@@ -26,7 +48,8 @@ export const useSchedule = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const newEvent = await appointmentsService.create(data);
+            const rawEvent = await appointmentsService.create(data);
+            const newEvent = mapAppointment(rawEvent);
             setEvents(prev => [...prev, newEvent]);
             return newEvent;
         } catch (err: any) {
@@ -45,13 +68,14 @@ export const useSchedule = () => {
 
             if (data.status) {
                 updatedEvent = await appointmentsService.updateStatus(id, data.status);
-            } else if (data.date && data.time) {
-                updatedEvent = await appointmentsService.reschedule(id, data.date, data.time);
+            } else if (data.scheduledAt) {
+                updatedEvent = await appointmentsService.reschedule(id, data.scheduledAt);
             }
 
             if (updatedEvent) {
-                setEvents(prev => prev.map(e => e.id === id ? updatedEvent! : e));
-                return updatedEvent;
+                const mappedEvent = mapAppointment(updatedEvent);
+                setEvents(prev => prev.map(e => e.id === id ? mappedEvent : e));
+                return mappedEvent;
             }
 
             throw new Error("Update not supported for these fields yet");
@@ -68,7 +92,8 @@ export const useSchedule = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const canceledEvent = await appointmentsService.cancel(id, reason);
+            const rawEvent = await appointmentsService.cancel(id, reason);
+            const canceledEvent = mapAppointment(rawEvent);
             setEvents(prev => prev.map(e => e.id === id ? canceledEvent : e));
             return canceledEvent;
         } catch (err: any) {

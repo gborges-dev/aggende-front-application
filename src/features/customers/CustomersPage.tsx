@@ -1,42 +1,114 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
     Plus,
     Mail,
     Phone,
-    Calendar,
     MoreVertical,
-    Filter
+    Filter,
+    Edit3,
+    Power,
+    X
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
-
-interface Customer {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    lastVisit: string;
-    totalAppointments: number;
-    avatarLetter: string;
-}
-
-const mockCustomers: Customer[] = [
-    { id: '1', name: 'Mariana Silva', email: 'mariana.silva@email.com', phone: '(11) 98765-4321', lastVisit: '20-01-2026', totalAppointments: 12, avatarLetter: 'M' },
-    { id: '2', name: 'Ricardo Oliveira', email: 'ricardo.oli@email.com', phone: '(11) 91234-5678', lastVisit: '15-01-2026', totalAppointments: 5, avatarLetter: 'R' },
-    { id: '3', name: 'Ana Clara', email: 'ana.clara@email.com', phone: '(11) 99999-8888', lastVisit: '18-01-2026', totalAppointments: 8, avatarLetter: 'A' },
-    { id: '4', name: 'Bebé Ferreira', email: 'bebe.f@email.com', phone: '(11) 97777-6666', lastVisit: '10-12-2025', totalAppointments: 3, avatarLetter: 'B' },
-];
+import { Modal, type DialogBaseRef } from '../../components/Modal';
+import { ConfirmModal } from '../../components/ConfirmModal';
+import { CustomerForm } from './CustomerForm';
+import { useCustomer } from '../../hooks/useCustomer';
+import { type Customer } from '../../types/customer.types';
 
 export const CustomersPage = () => {
+    const { customers, isLoading, error, fetchCustomers, updateCustomer } = useCustomer();
     const [searchTerm, setSearchTerm] = useState('');
-    const [isLoading] = useState(false); // Placeholder for future use
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedCustomer, setSelectedCustomer] = useState<Customer | undefined>(undefined);
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
-    const filteredCustomers = mockCustomers.filter(customer =>
-        customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        customer.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const [customerToToggle, setCustomerToToggle] = useState<Customer | null>(null);
+    const confirmModalRef = useRef<DialogBaseRef>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        fetchCustomers();
+    }, [fetchCustomers]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setOpenMenuId(null);
+            }
+        };
+
+        if (openMenuId) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [openMenuId]);
+
+    const filteredCustomers = customers.filter(customer => {
+        const matchesSearch = customer.user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            customer.user.email.toLowerCase().includes(searchTerm.toLowerCase());
+
+        const matchesStatus = statusFilter === 'all'
+            ? true
+            : statusFilter === 'active'
+                ? customer.user.active
+                : !customer.user.active;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    const handleEdit = (customer: Customer) => {
+        setSelectedCustomer(customer);
+        setIsModalOpen(true);
+        setOpenMenuId(null);
+    };
+
+    const handleToggleStatus = (customer: Customer) => {
+        setOpenMenuId(null);
+        setCustomerToToggle(customer);
+        confirmModalRef.current?.open();
+    };
+
+    const confirmStatusChange = async () => {
+        if (!customerToToggle) return;
+
+        try {
+            await updateCustomer(customerToToggle.id, {
+                name: customerToToggle.user.name,
+                email: customerToToggle.user.email,
+                phone: customerToToggle.user.phone,
+                active: !customerToToggle.user.active,
+                type: 'CLIENT'
+            });
+            await fetchCustomers();
+            confirmModalRef.current?.close();
+            setCustomerToToggle(null);
+        } catch (error) {
+            console.error('Failed to toggle status:', error);
+        }
+    };
+
+    const handleCreateNew = () => {
+        setSelectedCustomer(undefined);
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setTimeout(() => setSelectedCustomer(undefined), 300);
+    };
+
+    const toggleMenu = (e: React.MouseEvent, id: string) => {
+        e.stopPropagation();
+        setOpenMenuId(openMenuId === id ? null : id);
+    };
 
     return (
         <div className="space-y-6">
@@ -46,7 +118,7 @@ export const CustomersPage = () => {
                     <p className="text-secondary-500 dark:text-secondary-400 font-medium">Gerencie sua base de clientes e histórico.</p>
                 </div>
 
-                <Button size="sm" className="gap-2">
+                <Button size="sm" className="gap-2" onClick={handleCreateNew}>
                     <Plus size={18} />
                     Novo Cliente
                 </Button>
@@ -61,11 +133,19 @@ export const CustomersPage = () => {
                         className="bg-white dark:bg-secondary-900 shadow-sm"
                     />
                 </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="md" className="gap-2 text-secondary-600 dark:text-secondary-400 border-secondary-200 dark:border-secondary-800 bg-white dark:bg-secondary-900">
-                        <Filter size={18} />
-                        Filtros
-                    </Button>
+                <div className="w-full md:w-48">
+                    <div className="relative">
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value as any)}
+                            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-secondary-900 border border-secondary-200 dark:border-secondary-700 rounded-xl text-sm font-medium text-secondary-900 dark:text-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all appearance-none outline-none cursor-pointer"
+                        >
+                            <option value="all">Todos os Status</option>
+                            <option value="active">Ativos</option>
+                            <option value="inactive">Inativos</option>
+                        </select>
+                        <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none" size={16} />
+                    </div>
                 </div>
             </div>
 
@@ -76,13 +156,12 @@ export const CustomersPage = () => {
                             <tr className="border-b border-secondary-100 dark:border-secondary-800 bg-secondary-50/50 dark:bg-secondary-900/50">
                                 <th className="px-6 py-4 text-xs font-bold text-secondary-400 dark:text-secondary-500 uppercase tracking-widest">Cliente</th>
                                 <th className="px-6 py-4 text-xs font-bold text-secondary-400 dark:text-secondary-500 uppercase tracking-widest hidden md:table-cell">Contato</th>
-                                <th className="px-6 py-4 text-xs font-bold text-secondary-400 dark:text-secondary-500 uppercase tracking-widest hidden lg:table-cell text-center">Agendamentos</th>
-                                <th className="px-6 py-4 text-xs font-bold text-secondary-400 dark:text-secondary-500 uppercase tracking-widest">Última Visita</th>
+                                <th className="px-6 py-4 text-xs font-bold text-secondary-400 dark:text-secondary-500 uppercase tracking-widest text-center">Status</th>
                                 <th className="px-6 py-4 w-10"></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
-                            {isLoading ? (
+                            {isLoading && customers.length === 0 ? (
                                 Array(5).fill(0).map((_, i) => (
                                     <tr key={i}>
                                         <td className="px-6 py-4">
@@ -97,11 +176,8 @@ export const CustomersPage = () => {
                                                 <Skeleton className="h-3 w-32" />
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 hidden lg:table-cell text-center">
-                                            <Skeleton className="h-6 w-8 mx-auto rounded-lg" />
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <Skeleton className="h-4 w-24" />
+                                        <td className="px-6 py-4 text-center">
+                                            <Skeleton className="h-6 w-16 mx-auto rounded-full" />
                                         </td>
                                         <td className="px-6 py-4">
                                             <Skeleton className="h-8 w-8 rounded-full" />
@@ -114,46 +190,72 @@ export const CustomersPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/30 border-2 border-primary-200 dark:border-primary-800 flex items-center justify-center text-primary-700 dark:text-primary-400 font-bold overflow-hidden shadow-sm transition-colors">
-                                                    {customer.avatarLetter}
+                                                    {customer.user.name[0].toUpperCase()}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-bold text-secondary-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">{customer.name}</p>
-                                                    <p className="text-xs text-secondary-500 dark:text-secondary-400 font-medium md:hidden">{customer.phone}</p>
+                                                    <p className="text-sm font-bold text-secondary-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">{customer.user.name}</p>
+                                                    <p className="text-xs text-secondary-500 dark:text-secondary-400 font-medium md:hidden">{customer.user.phone || 'Sem telefone'}</p>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 hidden md:table-cell">
                                             <div className="space-y-1">
                                                 <p className="text-xs font-medium text-secondary-600 dark:text-secondary-300 flex items-center gap-1.5 transition-colors">
-                                                    <Mail size={12} className="text-secondary-400 dark:text-secondary-500" /> {customer.email}
+                                                    <Mail size={12} className="text-secondary-400 dark:text-secondary-500" /> {customer.user.email}
                                                 </p>
-                                                <p className="text-xs font-medium text-secondary-600 dark:text-secondary-300 flex items-center gap-1.5 transition-colors">
-                                                    <Phone size={12} className="text-secondary-400 dark:text-secondary-500" /> {customer.phone}
-                                                </p>
+                                                {customer.user.phone && (
+                                                    <p className="text-xs font-medium text-secondary-600 dark:text-secondary-300 flex items-center gap-1.5 transition-colors">
+                                                        <Phone size={12} className="text-secondary-400 dark:text-secondary-500" /> {customer.user.phone}
+                                                    </p>
+                                                )}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 hidden lg:table-cell text-center">
-                                            <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-secondary-100 dark:bg-secondary-800 text-secondary-700 dark:text-secondary-300 text-xs font-bold transition-colors">
-                                                {customer.totalAppointments}
+                                        <td className="px-6 py-4 text-center">
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${customer.user.active
+                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+                                                : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}`}>
+                                                {customer.user.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2 text-xs font-medium text-secondary-600 dark:text-secondary-300 transition-colors">
-                                                <Calendar size={14} className="text-secondary-400 dark:text-secondary-500" />
-                                                {customer.lastVisit}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <button className="p-1.5 rounded-full hover:bg-secondary-200 text-secondary-400 transition-colors">
-                                                <MoreVertical size={18} />
-                                            </button>
+                                        <td className="px-6 py-4 text-right relative">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={(e) => toggleMenu(e, customer.id)}
+                                                className="h-8 w-8 p-0 rounded-full hover:bg-secondary-100 dark:hover:bg-secondary-800 text-secondary-400"
+                                            >
+                                                {openMenuId === customer.id ? <X size={18} /> : <MoreVertical size={18} />}
+                                            </Button>
+
+                                            {openMenuId === customer.id && (
+                                                <div
+                                                    ref={menuRef}
+                                                    className="absolute right-6 top-8 w-48 bg-white dark:bg-secondary-800 rounded-xl shadow-xl border border-secondary-100 dark:border-secondary-700 py-1 z-50"
+                                                >
+                                                    <button
+                                                        onClick={() => handleEdit(customer)}
+                                                        className="w-full text-left px-4 py-2.5 text-sm font-medium text-secondary-700 dark:text-secondary-200 hover:bg-secondary-50 dark:hover:bg-secondary-700/50 flex items-center gap-2 transition-colors"
+                                                    >
+                                                        <Edit3 size={16} className="text-secondary-400" />
+                                                        Editar
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleToggleStatus(customer)}
+                                                        className={`w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-secondary-50 dark:hover:bg-secondary-700/50 flex items-center gap-2 transition-colors ${customer.user.active ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
+                                                            }`}
+                                                    >
+                                                        <Power size={16} className={customer.user.active ? 'text-red-500' : 'text-emerald-500'} />
+                                                        {customer.user.active ? 'Inativar' : 'Ativar'}
+                                                    </button>
+                                                </div>
+                                            )}
                                         </td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-secondary-500 font-medium">
-                                        Nenhum cliente encontrado.
+                                    <td colSpan={4} className="px-6 py-12 text-center text-secondary-500 font-medium">
+                                        {error ? `Erro ao carregar clientes: ${error}` : 'Nenhum cliente encontrado.'}
                                     </td>
                                 </tr>
                             )}
@@ -161,6 +263,34 @@ export const CustomersPage = () => {
                     </table>
                 </div>
             </Card>
+
+            <Modal
+                isOpen={isModalOpen}
+                onClose={handleCloseModal}
+                title={selectedCustomer ? "Editar Cliente" : "Novo Cliente"}
+            >
+                <CustomerForm
+                    customer={selectedCustomer}
+                    onSuccess={() => {
+                        handleCloseModal();
+                        fetchCustomers();
+                    }}
+                />
+            </Modal>
+
+            <ConfirmModal
+                ref={confirmModalRef}
+                title={customerToToggle?.user.active ? 'Inativar Cliente' : 'Ativar Cliente'}
+                description={customerToToggle?.user.active
+                    ? `Tem certeza que deseja inativar o cliente ${customerToToggle.user.name}?`
+                    : `Tem certeza que deseja ativar o cliente ${customerToToggle?.user.name}?`
+                }
+                confirmLabel={customerToToggle?.user.active ? 'Inativar' : 'Ativar'}
+                tone={customerToToggle?.user.active ? 'danger' : 'neutral'}
+                onConfirm={confirmStatusChange}
+                onCancel={() => setCustomerToToggle(null)}
+                isLoading={isLoading}
+            />
         </div>
     );
 };

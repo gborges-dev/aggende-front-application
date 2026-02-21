@@ -93,12 +93,14 @@ export const AppointmentForm = ({ appointment, initialDate, initialTime, onSucce
 
     const handleFormSubmit = async (data: AppointmentFormValues) => {
         try {
+            // Combine date and time into scheduledAt ISO string
+            const scheduledAt = `${data.date}T${data.time}:00`;
+
             await onSubmit({
-                customer: data.customerId,
+                clientId: data.customerId,
                 serviceId: data.serviceId,
-                providerId: data.providerId,
-                date: data.date,
-                time: data.time,
+                professionalId: data.providerId,
+                scheduledAt: scheduledAt,
             });
             onSuccess();
         } catch (error) {

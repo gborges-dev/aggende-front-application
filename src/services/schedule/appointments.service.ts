@@ -30,8 +30,8 @@ export const appointmentsService = {
         return response as unknown as Event[];
     },
 
-    async reschedule(id: string, date: string, time: string): Promise<Event> {
-        const response = await httpClient.patch<Event>(`/appointments/${id}/reschedule`, { date, time });
+    async reschedule(id: string, scheduledAt: string): Promise<Event> {
+        const response = await httpClient.patch<Event>(`/appointments/${id}/reschedule`, { scheduledAt });
         return response as unknown as Event;
     },
 

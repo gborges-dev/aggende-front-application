@@ -44,7 +44,7 @@ import { Modal, type DialogBaseRef } from '../../components/Modal';
 import { AppointmentForm } from './AppointmentForm';
 import { AppointmentDetails } from './AppointmentDetails';
 import type { Customer } from '../../types/customer.types';
-import type { Event } from '../../types/schedule.types';
+import type { Event, CreateEventDTO } from '../../types/schedule.types';
 import { useAppointmentNotifications } from '../../hooks/useAppointmentNotifications';
 
 export const AppointmentsPage = () => {
@@ -134,11 +134,16 @@ export const AppointmentsPage = () => {
     const navigateToday = () => setCurrentDate(new Date());
 
     const getAppointmentsForDay = (day: Date) => {
-        const dateStr = day.toISOString().split('T')[0];
-        return events.filter(app => app.date === dateStr);
+        const dateStr = format(day, 'yyyy-MM-dd');
+        return events.filter(app => {
+            if (!app?.date) return false;
+            // Se app.date for um ISO completo, pega só a parte da data
+            const appDateStr = app.date.includes('T') ? app.date.split('T')[0] : app.date;
+            return appDateStr === dateStr;
+        });
     };
 
-    const handleCreate = async (data: any) => {
+    const handleCreate = async (data: CreateEventDTO) => {
         await createEvent(data);
         modalFormRef.current?.close();
         fetchEvents();
@@ -149,7 +154,7 @@ export const AppointmentsPage = () => {
         modalFormRef.current?.open();
     };
 
-    const handleOpenDetails = (appointment: any) => {
+    const handleOpenDetails = (appointment: Event) => {
         setSelectedAppointment(appointment);
         modalDetailsRef.current?.open();
     };
@@ -326,45 +331,60 @@ export const AppointmentsPage = () => {
                                 return (
                                     <div
                                         key={idx}
-                                        onClick={() => handleOpenForm(day.toISOString().split('T')[0])}
+                                        onClick={() => handleOpenForm(format(day, 'yyyy-MM-dd'))}
                                         className={cn(
-                                            "min-h-[120px] border-b border-r border-secondary-100 p-2 transition-colors hover:bg-secondary-50/50 cursor-pointer",
-                                            !isCurrentMonth && "bg-secondary-50/30 text-secondary-300",
+                                            "min-h-[130px] border-b border-r border-secondary-100 dark:border-secondary-800 p-2 transition-all duration-300 hover:bg-primary-50/20 dark:hover:bg-primary-900/5 cursor-pointer group relative",
+                                            !isCurrentMonth && "bg-secondary-50/30 dark:bg-black/10 text-secondary-300 dark:text-secondary-600",
                                             idx % 7 === 6 && "border-r-0"
                                         )}
                                     >
                                         <div className="flex justify-between items-start mb-2">
                                             <span className={cn(
-                                                "text-sm font-bold flex h-7 w-7 items-center justify-center rounded-full",
-                                                isToday ? "bg-primary-500 text-white shadow-md shadow-primary-500/20" : "text-secondary-700"
+                                                "text-sm font-black flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300",
+                                                isToday
+                                                    ? "bg-primary-500 text-white shadow-lg shadow-primary-500/30 scale-110"
+                                                    : "text-secondary-600 dark:text-secondary-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:bg-primary-50 dark:group-hover:bg-primary-900/30"
                                             )}>
                                                 {format(day, 'd')}
                                             </span>
+                                            {appointments.length > 0 && (
+                                                <span className="text-[10px] font-bold text-secondary-400 dark:text-secondary-500 bg-secondary-100 dark:bg-secondary-800 px-1.5 py-0.5 rounded-md">
+                                                    {appointments.length}
+                                                </span>
+                                            )}
                                         </div>
 
-                                        <div className="space-y-1">
+                                        <div className="space-y-1.5 overflow-y-auto max-h-[90px] scrollbar-hide pr-0.5">
                                             {isLoading ? (
-                                                <>
-                                                    <Skeleton className="h-4 w-full" />
-                                                    <Skeleton className="h-4 w-3/4" />
-                                                </>
+                                                <div className="space-y-1">
+                                                    <Skeleton className="h-4 w-full rounded-md" />
+                                                    <Skeleton className="h-4 w-3/4 rounded-md" />
+                                                </div>
                                             ) : appointments.map(app => (
                                                 <div
                                                     key={app.id}
-                                                    onClick={() => handleOpenDetails(app)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleOpenDetails(app);
+                                                    }}
                                                     className={cn(
-                                                        "text-[10px] p-1.5 rounded-md border shadow-sm truncate font-medium cursor-pointer transition-transform hover:scale-105",
+                                                        "text-[9px] p-2 rounded-lg border shadow-sm truncate font-bold cursor-pointer transition-all duration-200 hover:scale-[1.03] hover:shadow-md hover:z-10 relative overflow-hidden group/item",
                                                         app.status === 'confirmado'
-                                                            ? "bg-emerald-500 text-white border-emerald-600 font-bold"
+                                                            ? "bg-emerald-500/90 backdrop-blur-sm text-white border-emerald-400 shadow-emerald-500/20"
                                                             : app.status === 'cancelado'
-                                                                ? "bg-red-200 text-red-900 border-red-300 line-through opacity-75"
-                                                                : "bg-amber-400 text-amber-950 border-amber-500 font-bold"
+                                                                ? "bg-secondary-100 dark:bg-secondary-800 text-secondary-400 border-secondary-200 dark:border-secondary-700 line-through opacity-60"
+                                                                : "bg-amber-400 text-amber-950 border-amber-300 shadow-amber-500/20"
                                                     )}
                                                 >
-                                                    <span className="opacity-80">{app.time}</span> {app.customer}
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="opacity-70 tabular-nums shrink-0">{app.time}</span>
+                                                        <span className="truncate">{app.customer}</span>
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
+
+                                        <div className="absolute inset-0 border-2 border-primary-500/0 group-hover:border-primary-500/10 pointer-events-none transition-all duration-300" />
                                     </div>
                                 );
                             })}
@@ -399,27 +419,34 @@ export const AppointmentsPage = () => {
                                         return (
                                             <div
                                                 key={day.toString() + hour.toString()}
-                                                onClick={() => handleOpenForm(day.toISOString().split('T')[0], format(hour, 'HH:mm'))}
-                                                className="border-b border-r border-secondary-100 dark:border-secondary-800 p-1 min-h-[60px] last:border-r-0 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors cursor-pointer"
+                                                onClick={() => handleOpenForm(format(day, 'yyyy-MM-dd'), format(hour, 'HH:mm'))}
+                                                className="border-b border-r border-secondary-100 dark:border-secondary-800 p-1.5 min-h-[70px] last:border-r-0 hover:bg-primary-50/10 dark:hover:bg-primary-900/5 transition-colors cursor-pointer group relative"
                                             >
                                                 {isLoading ? (
-                                                    <Skeleton className="h-full w-full rounded-md" />
+                                                    <Skeleton className="h-full w-full rounded-lg" />
                                                 ) : appointments.map(app => (
                                                     <div
                                                         key={app.id}
-                                                        onClick={() => handleOpenDetails(app)}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleOpenDetails(app);
+                                                        }}
                                                         className={cn(
-                                                            "text-[9px] p-1 rounded border shadow-sm truncate font-bold mb-1 cursor-pointer transition-transform hover:scale-105",
+                                                            "text-[10px] p-2 rounded-xl border shadow-sm truncate font-bold mb-1.5 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-md relative overflow-hidden",
                                                             app.status === 'confirmado'
-                                                                ? "bg-emerald-500 text-white border-emerald-600"
+                                                                ? "bg-emerald-500/90 backdrop-blur-sm text-white border-emerald-400"
                                                                 : app.status === 'cancelado'
-                                                                    ? "bg-red-200 text-red-900 border-red-300 line-through opacity-75"
-                                                                    : "bg-amber-400 text-amber-950 border-amber-500"
+                                                                    ? "bg-secondary-100 dark:bg-secondary-800 text-secondary-400 border-secondary-200 dark:border-secondary-700 line-through opacity-60"
+                                                                    : "bg-amber-400 text-amber-950 border-amber-300"
                                                         )}
                                                     >
-                                                        {app.time} - {app.customer}
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span className="opacity-70 tabular-nums text-[8px] uppercase tracking-wider">{app.time}</span>
+                                                            <span className="truncate">{app.customer}</span>
+                                                        </div>
                                                     </div>
                                                 ))}
+                                                <div className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-500/0 group-hover:bg-primary-500/10 transition-all duration-300" />
                                             </div>
                                         );
                                     })}
@@ -435,50 +462,68 @@ export const AppointmentsPage = () => {
                                 });
 
                                 return (
-                                    <div key={hour.toString()} className="flex border-b border-secondary-100 dark:border-secondary-800 hover:bg-secondary-50/30 dark:hover:bg-secondary-800/20 transition-colors"
+                                    <div key={hour.toString()} className="flex border-b border-secondary-100 dark:border-secondary-800 group transition-colors relative"
                                     >
-                                        <div className="w-20 py-8 px-4 text-right text-xs font-bold text-secondary-400 dark:text-secondary-500 border-r border-secondary-100 dark:border-secondary-800 bg-secondary-50/10 dark:bg-black/10 shrink-0">
+                                        <div className="w-24 py-10 px-6 text-right text-xs font-black text-secondary-400 dark:text-secondary-500 border-r border-secondary-100 dark:border-secondary-800 bg-secondary-50/5 dark:bg-black/5 shrink-0 transition-colors group-hover:text-primary-500">
                                             {format(hour, 'HH:mm')}
                                         </div>
-                                        <div className="flex-1 p-2 flex flex-col gap-2 min-h-[80px]">
+                                        <div className="flex-1 p-3 flex flex-col gap-3 min-h-[100px] bg-white dark:bg-transparent transition-colors group-hover:bg-primary-50/5">
                                             {isLoading ? (
-                                                <Skeleton className="h-full w-full rounded-xl" />
+                                                <Skeleton className="h-full w-full rounded-2xl" />
                                             ) : appointments.length > 0 ? (
                                                 appointments.map(app => (
                                                     <div
                                                         key={app.id}
                                                         onClick={() => handleOpenDetails(app)}
                                                         className={cn(
-                                                            "p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.99]",
+                                                            "p-4 rounded-2xl border flex items-center justify-between cursor-pointer transition-all duration-300 hover:scale-[1.01] hover:shadow-xl active:scale-[0.99] group/card relative overflow-hidden",
                                                             app.status === 'confirmado'
-                                                                ? "event-card-confirmed"
+                                                                ? "bg-white dark:bg-secondary-900 border-l-8 border-l-emerald-500 border-y border-r border-secondary-200 dark:border-secondary-800 shadow-emerald-500/5"
                                                                 : app.status === 'cancelado'
-                                                                    ? "bg-red-50 border-red-200 opacity-60"
-                                                                    : "event-card-pending"
+                                                                    ? "bg-secondary-50/50 dark:bg-secondary-900/50 border-secondary-200 dark:border-secondary-800 opacity-60"
+                                                                    : "bg-white dark:bg-secondary-900 border-l-8 border-l-amber-500 border-y border-r border-secondary-200 dark:border-secondary-800 shadow-amber-500/5"
                                                         )}
                                                     >
-                                                        <div>
-                                                            <p className={cn("text-sm font-black", app.status === 'cancelado' && 'line-through')}>{app.customer}</p>
-                                                            <p className="text-xs font-bold text-secondary-500 uppercase tracking-widest">{app.service}</p>
-                                                        </div>
                                                         <div className="flex items-center gap-4">
-                                                            <span className="text-sm font-black text-secondary-400">{app.time}</span>
+                                                            <div className={cn(
+                                                                "w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg",
+                                                                app.status === 'confirmado' ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20" :
+                                                                    app.status === 'cancelado' ? "bg-secondary-100 text-secondary-400" :
+                                                                        "bg-amber-50 text-amber-600 dark:bg-amber-900/20"
+                                                            )}>
+                                                                {app.customer.charAt(0)}
+                                                            </div>
+                                                            <div>
+                                                                <p className={cn("text-base font-black text-secondary-900 dark:text-white", app.status === 'cancelado' && 'line-through')}>{app.customer}</p>
+                                                                <p className="text-xs font-bold text-secondary-500 uppercase tracking-widest">{app.service}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-6">
+                                                            <div className="text-right">
+                                                                <p className="text-sm font-black text-secondary-900 dark:text-white tabular-nums">{app.time}</p>
+                                                                <p className="text-[10px] font-bold text-secondary-400 uppercase tracking-widest">Início</p>
+                                                            </div>
                                                             <div className={cn(
                                                                 app.status === 'confirmado' ? "status-confirmed-badge" :
-                                                                    app.status === 'cancelado' ? "bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase" :
+                                                                    app.status === 'cancelado' ? "bg-red-100 text-red-800 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider" :
                                                                         "status-pending-badge"
                                                             )}>
                                                                 {app.status}
                                                             </div>
                                                         </div>
+
+                                                        <div className="absolute inset-0 bg-primary-500/0 group-hover/card:bg-primary-500/[0.02] pointer-events-none transition-colors duration-300" />
                                                     </div>
                                                 ))
                                             ) : (
                                                 <div
-                                                    onClick={() => handleOpenForm(currentDate.toISOString().split('T')[0], format(hour, 'HH:mm'))}
-                                                    className="h-full border-2 border-dashed border-secondary-100 dark:border-secondary-800 rounded-xl flex items-center justify-center bg-secondary-50/50 dark:bg-secondary-900/20 cursor-pointer hover:border-primary-300 hover:bg-primary-50/30 dark:hover:border-primary-700 dark:hover:bg-primary-900/10 transition-colors group"
+                                                    onClick={() => handleOpenForm(format(currentDate, 'yyyy-MM-dd'), format(hour, 'HH:mm'))}
+                                                    className="h-full border-2 border-dashed border-secondary-100 dark:border-secondary-800 rounded-2xl flex items-center justify-center bg-secondary-50/30 dark:bg-secondary-900/10 cursor-pointer hover:border-primary-400/50 hover:bg-primary-50/30 dark:hover:border-primary-700/50 dark:hover:bg-primary-900/20 transition-all duration-300 group/new"
                                                 >
-                                                    <span className="text-xs font-bold text-secondary-300 dark:text-secondary-600 group-hover:text-primary-400 uppercase tracking-widest transition-colors">+ Agendar</span>
+                                                    <div className="flex items-center gap-2 text-secondary-300 dark:text-secondary-600 group-hover/new:text-primary-500 transition-colors">
+                                                        <Plus size={16} className="transition-transform group-hover/new:rotate-90 duration-300" />
+                                                        <span className="text-xs font-black uppercase tracking-[0.2em]">+ Agendar</span>
+                                                    </div>
                                                 </div>
                                             )}
                                         </div>
@@ -514,11 +559,27 @@ export const AppointmentsPage = () => {
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className={cn(
-                                            "flex flex-col items-center justify-center min-w-[60px] p-2 rounded-lg",
-                                            app.status === 'cancelado' ? "bg-red-50 text-red-400" : "bg-secondary-100 dark:bg-secondary-800 text-secondary-600 dark:text-secondary-400"
+                                            "flex flex-col items-center justify-center min-w-[64px] p-2 rounded-xl transition-colors",
+                                            app.status === 'cancelado'
+                                                ? "bg-red-50 dark:bg-red-900/10 text-red-400"
+                                                : "bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400"
                                         )}>
-                                            <span className="text-xs font-bold uppercase">{format(new Date(app.date), 'MMM', { locale: ptBR })}</span>
-                                            <span className="text-xl font-black leading-tight">{format(new Date(app.date), 'dd')}</span>
+                                            {(() => {
+                                                const datePart = (app?.date || '').includes('T') ? app.date.split('T')[0] : (app?.date || '');
+                                                if (!datePart) return null;
+                                                const [year, month, day] = datePart.split('-').map(Number);
+                                                const safeDate = new Date(year, month - 1, day);
+                                                return (
+                                                    <>
+                                                        <span className="text-[10px] font-black uppercase tracking-widest opacity-70">
+                                                            {format(safeDate, 'MMM', { locale: ptBR })}
+                                                        </span>
+                                                        <span className="text-2xl font-black leading-none tabular-nums">
+                                                            {format(safeDate, 'dd')}
+                                                        </span>
+                                                    </>
+                                                );
+                                            })()}
                                         </div>
                                         <div>
                                             <h4 className={cn("font-bold text-secondary-900 dark:text-white", app.status === 'cancelado' && "line-through opacity-70")}>{app.customer}</h4>
@@ -579,7 +640,7 @@ export const AppointmentsPage = () => {
                             fetchEvents();
                         }}
                         onReschedule={async (id, date, time) => {
-                            await updateEvent(id, { date, time });
+                            await updateEvent(id, { scheduledAt: `${date}T${time}:00` });
                             fetchEvents();
                         }}
                         onCancel={async (id) => {
