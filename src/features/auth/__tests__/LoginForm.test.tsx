@@ -1,4 +1,6 @@
+import type { ReactElement } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { LoginForm } from '../LoginForm';
 import { useAuth } from '../../../hooks/useAuth';
@@ -8,6 +10,9 @@ vi.mock('../../../hooks/useAuth', () => ({
     useAuth: vi.fn(),
 }));
 
+const renderWithRouter = (ui: ReactElement) =>
+    render(<MemoryRouter>{ui}</MemoryRouter>);
+
 describe('LoginForm', () => {
     it('should render login form correctly', () => {
         (useAuth as any).mockReturnValue({
@@ -16,7 +21,7 @@ describe('LoginForm', () => {
             error: null,
         });
 
-        render(<LoginForm />);
+        renderWithRouter(<LoginForm />);
 
         expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/senha/i)).toBeInTheDocument();
@@ -30,7 +35,7 @@ describe('LoginForm', () => {
             error: null,
         });
 
-        render(<LoginForm />);
+        renderWithRouter(<LoginForm />);
 
         const submitButton = screen.getByRole('button', { name: /entrar/i });
         fireEvent.click(submitButton);
@@ -49,7 +54,7 @@ describe('LoginForm', () => {
             error: null,
         });
 
-        render(<LoginForm />);
+        renderWithRouter(<LoginForm />);
 
         fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'test@example.com' } });
         fireEvent.change(screen.getByLabelText(/senha/i), { target: { value: 'password123' } });
