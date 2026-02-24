@@ -1,8 +1,5 @@
 import { httpClient } from '../api/httpClient';
-import type { CreateEventDTO, Event, GetEventsParams } from '../../types/schedule.types';
-
-// Extend types for specific Appointment endpoints if needed
-export type AppointmentStatus = 'confirmado' | 'pendente' | 'cancelado' | 'realizado';
+import type { CreateEventDTO, Event, GetEventsParams, AppointmentStatus } from '../../types/schedule.types';
 
 export const appointmentsService = {
     async create(data: CreateEventDTO): Promise<Event> {

@@ -93,7 +93,6 @@
   }
 }
 
-/* QR Code scanner line animation */
 @keyframes scanner {
   0% {
     transform: translateY(0);
@@ -128,7 +127,6 @@
   animation: scanner 2.5s ease-in-out infinite;
 }
 
-/* Bell wiggle animation */
 @keyframes wiggle {
 
   0%,
@@ -155,4 +153,14 @@
   75% {
     transform: rotate(-3deg);
   }
+}
+
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

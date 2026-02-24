@@ -25,7 +25,7 @@ export const useAppointmentNotifications = (events: Event[]) => {
             const eventDatePart = event.date.includes('T') ? event.date.split('T')[0] : event.date;
 
             if (eventDatePart !== todayStr) continue;
-            if (event.status === 'cancelado') continue;
+            if (event.status === 'CANCELLED') continue;
             if (notifiedIds.current.has(event.id)) continue;
 
             const [h, m] = event.time.split(':').map(Number);

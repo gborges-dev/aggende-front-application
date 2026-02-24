@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
-import { type Event, type AppointmentStatus } from '../../types/schedule.types';
+import { type Event, type AppointmentStatus, appointmentStatusTranslations } from '../../types/schedule.types';
 
 interface AppointmentDetailsProps {
     appointment: Event;
@@ -51,7 +51,7 @@ export const AppointmentDetails = ({
     const handleStatusUpdate = async (status: AppointmentStatus) => {
         setIsLoading(true);
         try {
-            if (status === 'cancelado') {
+            if (status === 'CANCELLED') {
                 await onCancel(appointment.id);
             } else {
                 await onStatusChange(appointment.id, status);
@@ -109,16 +109,17 @@ export const AppointmentDetails = ({
 
                     <div className="flex items-center justify-between p-3 border border-secondary-200 dark:border-secondary-700 rounded-lg">
                         <span className="text-sm font-medium text-secondary-600 dark:text-secondary-400">Status</span>
-                        <div className={`px-2 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${appointment.status === 'confirmado' ? 'bg-emerald-100 text-emerald-800' :
-                            appointment.status === 'pendente' ? 'bg-amber-100 text-amber-800' :
-                                'bg-red-100 text-red-800'
+                        <div className={`px-2 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${appointment.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' :
+                            appointment.status === 'SCHEDULED' ? 'bg-amber-100 text-amber-800' :
+                                appointment.status === 'CANCELLED' ? 'bg-red-100 text-red-800' :
+                                    'bg-secondary-100 text-secondary-800'
                             }`}>
-                            {appointment.status}
+                            {appointmentStatusTranslations[appointment.status]}
                         </div>
                     </div>
 
                     <div className="flex flex-col gap-2 pt-2">
-                        {appointment.status !== 'cancelado' && (
+                        {appointment.status !== 'CANCELLED' && (
                             <Button
                                 variant="outline"
                                 className="w-full justify-center"
@@ -130,10 +131,10 @@ export const AppointmentDetails = ({
                         )}
 
                         <div className="grid grid-cols-2 gap-2">
-                            {appointment.status !== 'confirmado' && appointment.status !== 'cancelado' && (
+                            {appointment.status !== 'CONFIRMED' && appointment.status !== 'CANCELLED' && (
                                 <Button
                                     className="w-full justify-center bg-emerald-600 hover:bg-emerald-700 text-white"
-                                    onClick={() => handleStatusUpdate('confirmado')}
+                                    onClick={() => handleStatusUpdate('CONFIRMED')}
                                     isLoading={isLoading}
                                 >
                                     <CheckCircle size={16} className="mr-2" />
@@ -141,11 +142,11 @@ export const AppointmentDetails = ({
                                 </Button>
                             )}
 
-                            {appointment.status !== 'cancelado' && (
+                            {appointment.status !== 'CANCELLED' && (
                                 <Button
                                     variant="ghost"
                                     className="w-full justify-center text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                    onClick={() => handleStatusUpdate('cancelado')}
+                                    onClick={() => handleStatusUpdate('CANCELLED')}
                                     isLoading={isLoading}
                                 >
                                     <XCircle size={16} className="mr-2" />

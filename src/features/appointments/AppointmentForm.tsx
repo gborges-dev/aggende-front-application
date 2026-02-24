@@ -60,40 +60,14 @@ export const AppointmentForm = ({ appointment, initialDate, initialTime, onSucce
 
     useEffect(() => {
         if (appointment) {
-            setValue('customerId', appointment.customer); // Note: appointment.customer is name, ideally we need ID. 
-            // The Event type seems to have 'customer' as string (name?). 
-            // createEventDTO has 'customer' as string (ID?).
-            // This is a discrepancy. I need to check the types and data.
-            // Assuming for now that editing might be tricky if I don't have the ID.
-            // Let's assume for creation flow first.
-            // For editing, I might need to fetch the event details which include IDs.
-
-            // Looking at the Event type:
-            // id: string;
-            // customer: string; // This looks like a name in the UI usage
-            // service: string; // This looks like a name
-            // providerId: string;
-            // time: string;
-            // date: string;
-
-            // If the Event type only stores names for customer and service, I can't easily pre-fill the select inputs with IDs.
-            // I should definitely fix the Event type to include IDs if possible, or assume I can't edit these fields easily without IDs.
-            // However, the user asked to make it functional.
-            // Let's assume create flow is priority. 
-
-            // For edit flow, if I receive an appointment object, I'll try to set values.
             if (appointment.providerId) setValue('providerId', appointment.providerId);
             if (appointment.date) setValue('date', appointment.date);
             if (appointment.time) setValue('time', appointment.time);
-
-            // For customer and service, if I only have names, I might need to find them in the lists or I can't support full editing yet.
-            // But let's look at getById service response.
         }
     }, [appointment, setValue]);
 
     const handleFormSubmit = async (data: AppointmentFormValues) => {
         try {
-            // Combine date and time into scheduledAt ISO string
             const scheduledAt = `${data.date}T${data.time}:00`;
 
             await onSubmit({
@@ -144,7 +118,7 @@ export const AppointmentForm = ({ appointment, initialDate, initialTime, onSucce
                 label="Profissional"
                 {...register('providerId')}
                 error={errors.providerId?.message}
-                options={providers.map(p => ({ label: p.user.name, value: p.id }))} // Assuming provider.id is what we want, or provider.user.id? Usually providerId refers to the provider record.
+                options={providers.map(p => ({ label: p.user.name, value: p.id }))}
             />
 
             <div className="grid grid-cols-2 gap-4">

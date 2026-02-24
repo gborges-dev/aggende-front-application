@@ -10,7 +10,7 @@ export const MOCK_EVENTS: Event[] = [
         providerId: 'p1',
         time: '09:00',
         date: today,
-        status: 'confirmado'
+        status: 'CONFIRMED'
     },
     {
         id: '2',
@@ -19,7 +19,7 @@ export const MOCK_EVENTS: Event[] = [
         providerId: 'p1',
         time: '10:30',
         date: today,
-        status: 'pendente'
+        status: 'SCHEDULED'
     },
     {
         id: '3',
@@ -28,7 +28,7 @@ export const MOCK_EVENTS: Event[] = [
         providerId: 'p1',
         time: '13:00',
         date: today,
-        status: 'confirmado'
+        status: 'CONFIRMED'
     },
     {
         id: '4',
@@ -37,7 +37,7 @@ export const MOCK_EVENTS: Event[] = [
         providerId: 'p1',
         time: '15:00',
         date: today,
-        status: 'confirmado'
+        status: 'CONFIRMED'
     },
     {
         id: '5',
@@ -46,6 +46,6 @@ export const MOCK_EVENTS: Event[] = [
         providerId: 'p1',
         time: '16:30',
         date: today,
-        status: 'pendente'
+        status: 'SCHEDULED'
     }
 ];

@@ -5,6 +5,5 @@ export const httpClient = axios.create({
     timeout: 10000,
     headers: {
         'Content-Type': 'application/json',
-        'X-Tenant-ID': 'bfe29b69-4325-482c-9827-8ae16b2dd9c1',
     },
 });

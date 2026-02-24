@@ -1,13 +1,15 @@
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { httpClient } from './httpClient';
 
-// Constants for storage keys
+
+
 const STORAGE_KEYS = {
     TOKEN: '@aggende:token',
     TENANT_ID: '@aggende:tenantId',
 };
 
-// Request Interceptor
+
+
 const requestInterceptor = (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
     const tenantId = localStorage.getItem(STORAGE_KEYS.TENANT_ID);
@@ -16,13 +18,15 @@ const requestInterceptor = (config: InternalAxiosRequestConfig) => {
         config.headers.set('Authorization', `Bearer ${token}`);
     }
 
-    const finalTenantId = tenantId || 'bfe29b69-4325-482c-9827-8ae16b2dd9c1';
-    config.headers.set('X-Tenant-ID', finalTenantId);
+    if (tenantId) {
+        config.headers.set('x-tenant-id', tenantId);
+    }
 
     return config;
 };
 
-// Response Interceptor
+
+
 const responseSuccessInterceptor = (response: any) => {
     return response.data;
 };
@@ -50,21 +54,17 @@ const responseErrorInterceptor = async (error: AxiosError) => {
             }
         }
 
-        // if (status === 403) {
-        //     if (window.location.pathname !== '/forbidden') {
-        //         window.location.href = '/forbidden';
-        //     }
-        // }
+
 
         if (status >= 500) {
             console.error('Server Error (5xx) - Please contact support');
             console.error('Error details:', data);
         }
     } else if (error.request) {
-        // A requisição foi feita mas não houve resposta
+
         console.error('No response received:', error.request);
     } else {
-        // Algo aconteceu na configuração da requisição
+
         console.error('Request setup error:', error.message);
     }
 

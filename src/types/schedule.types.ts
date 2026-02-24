@@ -1,4 +1,12 @@
-export type AppointmentStatus = 'confirmado' | 'pendente' | 'cancelado' | 'realizado';
+export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
+
+export const appointmentStatusTranslations: Record<AppointmentStatus, string> = {
+    SCHEDULED: 'Agendado',
+    CONFIRMED: 'Confirmado',
+    CANCELLED: 'Cancelado',
+    COMPLETED: 'Concluído',
+    NO_SHOW: 'Não Compareceu',
+};
 
 export interface Event {
     id: string;

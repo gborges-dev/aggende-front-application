@@ -39,7 +39,7 @@ export const DashboardHome = () => {
     //     return e.date === today;
     // });
 
-    // const confirmedEvents = events.filter(e => e.status === 'confirmado');
+    // const confirmedEvents = events.filter(e => e.status === 'CONFIRMED');
 
     // const stats = [
     //     { label: 'Agendamentos hoje', value: todayEvents.length.toString(), icon: Clock, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -175,7 +175,7 @@ export const DashboardHome = () => {
     //                                     </div>
     //                                 </div>
     //                                 <div className={cn(
-    //                                     item.status === 'confirmado' ? "status-confirmed-badge" : "status-pending-badge"
+    //                                     item.status === 'CONFIRMED' ? "status-confirmed-badge" : "status-pending-badge"
     //                                 )}>
     //                                     {item.status}
     //                                 </div>
